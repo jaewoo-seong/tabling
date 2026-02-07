@@ -1,0 +1,687 @@
+/* ==========================================
+   GLOBAL STYLES & VARIABLES
+   ========================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    /* Dark Theme Colors */
+    --bg-primary: #0f1419;
+    --bg-secondary: #1a1f28;
+    --bg-tertiary: #25293a;
+    --text-primary: #ffffff;
+    --text-secondary: #8b92a6;
+    --border-color: #2a2f3a;
+    
+    /* Accent Colors */
+    --color-primary: #22c55e;
+    --color-primary-hover: #16a34a;
+    --color-secondary: #6b7280;
+    --color-secondary-hover: #4b5563;
+    --color-error: #ef4444;
+    --color-success: #22c55e;
+    
+    /* Shadows */
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+    
+    /* Border Radius */
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    
+    /* Typography */
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.25rem;
+    --font-size-xl: 1.5rem;
+    --font-size-2xl: 2rem;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(135deg, var(--bg-primary) 0%, #161a26 100%);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* ==========================================
+   SIGNUP CONTAINER
+   ========================================== */
+
+.signup-container {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    min-height: 100vh;
+}
+
+/* ==========================================
+   HEADER
+   ========================================== */
+
+.signup-header {
+    text-align: center;
+    padding: 16px 0;
+}
+
+.logo {
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* ==========================================
+   PROGRESS INDICATOR
+   ========================================== */
+
+.progress-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 24px 0;
+    position: relative;
+}
+
+.progress-indicator::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--border-color);
+    z-index: 0;
+}
+
+.progress-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    position: relative;
+    z-index: 1;
+}
+
+.step-number {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: var(--font-size-sm);
+    transition: all 0.3s ease;
+}
+
+.step-label {
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.progress-step.active .step-number {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--bg-primary);
+    box-shadow: 0 0 20px rgba(34, 197, 94, 0.4);
+}
+
+.progress-step.completed .step-number {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--bg-primary);
+}
+
+.progress-step.active .step-label,
+.progress-step.completed .step-label {
+    color: var(--text-primary);
+}
+
+.progress-line {
+    flex: 1;
+    height: 2px;
+    background: var(--border-color);
+}
+
+/* ==========================================
+   SIGNUP MAIN CONTENT
+   ========================================== */
+
+.signup-main {
+    flex: 1;
+    position: relative;
+}
+
+/* ==========================================
+   STEP SECTIONS
+   ========================================== */
+
+.step-section {
+    display: none;
+    opacity: 0;
+    animation: slideIn 0.4s ease-out;
+}
+
+.step-section.active {
+    display: block;
+    opacity: 1;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.step-title {
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+}
+
+.step-description {
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    margin-bottom: 24px;
+    line-height: 1.5;
+}
+
+.step-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* ==========================================
+   FORM ELEMENTS
+   ========================================== */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-label {
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.form-input {
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: var(--font-size-base);
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.form-input::placeholder {
+    color: var(--text-secondary);
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.05), transparent);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.1);
+}
+
+.form-error {
+    font-size: var(--font-size-xs);
+    color: var(--color-error);
+    min-height: 20px;
+    line-height: 1.4;
+}
+
+/* ==========================================
+   GROUP SIZE SELECTOR
+   ========================================== */
+
+.group-size-selector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 20px 0;
+}
+
+.size-btn-decremet,
+.size-btn-increment {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    border: 2px solid var(--border-color);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.size-btn-decremet:hover,
+.size-btn-increment:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--color-primary);
+}
+
+.size-btn-decremet:active,
+.size-btn-increment:active {
+    transform: scale(0.95);
+}
+
+.size-btn-decremet svg,
+.size-btn-increment svg {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2;
+}
+
+.group-size-input {
+    width: 80px;
+    padding: 12px 8px;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: var(--font-size-2xl);
+    font-weight: 600;
+    text-align: center;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.group-size-input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.05), transparent);
+}
+
+/* ==========================================
+   BUTTONS
+   ========================================== */
+
+.form-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.btn {
+    flex: 1;
+    padding: 12px 24px;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-base);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: var(--color-primary);
+    color: var(--bg-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(34, 197, 94, 0.3);
+}
+
+.btn-primary:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.btn-secondary {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: var(--bg-tertiary);
+    border-color: var(--color-secondary);
+}
+
+.btn-secondary:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+/* ==========================================
+   CONFIRMATION PAGE
+   ========================================== */
+
+.confirmation-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    text-align: center;
+    padding: 32px 0;
+}
+
+.confirmation-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(34, 197, 94, 0.1);
+    border: 2px solid var(--color-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: scaleIn 0.5s ease-out;
+}
+
+.confirmation-icon svg {
+    width: 48px;
+    height: 48px;
+    color: var(--color-primary);
+    stroke-width: 2;
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0.5);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.confirmation-title {
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+}
+
+.confirmation-message {
+    color: var(--text-secondary);
+    line-height: 1.6;
+    max-width: 100%;
+}
+
+.confirmation-details {
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    padding: 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+}
+
+.confirmation-actions {
+    width: 100%;
+    margin-top: 16px;
+}
+
+/* ==========================================
+   ERROR BANNER
+   ========================================== */
+
+.error-banner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: var(--color-error);
+    color: white;
+    padding: 16px 24px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    opacity: 0;
+    transform: translateY(-100%);
+    transition: all 0.3s ease;
+    z-index: 1000;
+    box-shadow: var(--shadow-md);
+}
+
+.error-banner.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.error-text {
+    flex: 1;
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+    margin: 0;
+}
+
+.error-close {
+    background: transparent;
+    border: none;
+    color: white;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.error-close svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* ==========================================
+   LOADING OVERLAY
+   ========================================== */
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    z-index: 999;
+}
+
+.loading-overlay.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid rgba(34, 197, 94, 0.2);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 640px) {
+    .signup-container {
+        padding: 16px;
+        gap: 24px;
+    }
+
+    .step-title {
+        font-size: var(--font-size-lg);
+    }
+
+    .progress-indicator {
+        margin: 16px 0;
+    }
+
+    .progress-step {
+        flex: 1;
+    }
+
+    .step-number {
+        width: 36px;
+        height: 36px;
+        font-size: var(--font-size-xs);
+    }
+
+    .step-label {
+        font-size: 0.65rem;
+    }
+
+    .form-input {
+        padding: 14px 16px;
+        font-size: 16px; /* Prevents zoom on iOS */
+    }
+
+    .group-size-selector {
+        gap: 12px;
+    }
+
+    .size-btn-decremet,
+    .size-btn-increment {
+        width: 44px;
+        height: 44px;
+    }
+
+    .group-size-input {
+        width: 70px;
+        padding: 10px 8px;
+    }
+
+    .form-actions {
+        gap: 8px;
+    }
+
+    .btn {
+        padding: 12px 16px;
+        font-size: var(--font-size-sm);
+    }
+
+    .confirmation-icon {
+        width: 64px;
+        height: 64px;
+    }
+
+    .confirmation-icon svg {
+        width: 40px;
+        height: 40px;
+    }
+
+    .confirmation-title {
+        font-size: var(--font-size-lg);
+    }
+}
+
+@media (max-width: 480px) {
+    .signup-container {
+        padding: 12px;
+        gap: 16px;
+    }
+
+    .logo {
+        font-size: var(--font-size-lg);
+    }
+
+    .step-title {
+        font-size: var(--font-size-base);
+    }
+
+    .progress-step {
+        min-width: 0;
+    }
+
+    .step-number {
+        width: 32px;
+        height: 32px;
+        font-size: 0.65rem;
+    }
+
+    .step-label {
+        display: none;
+    }
+
+    .form-actions {
+        flex-direction: column;
+    }
+
+    .btn {
+        width: 100%;
+    }
+
+    .error-banner {
+        padding: 12px 16px;
+        font-size: var(--font-size-xs);
+    }
+}
+
+/* ==========================================
+   INPUT NUMBER SPINNER HIDE
+   ========================================== */
+
+/* Chrome, Safari, Edge, Opera */
+.group-size-input::-webkit-outer-spin-button,
+.group-size-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Firefox */
+.group-size-input[type=number] {
+    -moz-appearance: textfield;
+}

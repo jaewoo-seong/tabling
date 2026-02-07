@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Event Seating Management</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="settings-styles.css">
+</head>
+<body>
+    <div class="settings-container">
+        <!-- Header -->
+        <header class="settings-header">
+            <div>
+                <h1>Settings</h1>
+                <p class="breadcrumb"><a href="/">Dashboard</a> / Settings</p>
+            </div>
+            <button class="btn-back" onclick="window.location.href='/'">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Back to Dashboard
+            </button>
+        </header>
+
+        <!-- Main Content -->
+        <main class="settings-main">
+            <!-- Event Information Section -->
+            <section class="settings-section">
+                <div class="section-header">
+                    <h2>Event Information</h2>
+                    <p class="section-description">Configure your event details</p>
+                </div>
+                <form class="settings-form" id="eventForm">
+                    <div class="form-group">
+                        <label for="eventName" class="form-label">Event Name</label>
+                        <input
+                            type="text"
+                            id="eventName"
+                            class="form-input"
+                            placeholder="e.g., Grand Opening Dinner"
+                            required
+                        />
+                    </div>
+                    <div class="form-group">
+                        <label for="eventLocation" class="form-label">Event Location</label>
+                        <input
+                            type="text"
+                            id="eventLocation"
+                            class="form-input"
+                            placeholder="e.g., Downtown Restaurant"
+                        />
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="settings.saveEventSettings()">
+                        Save Event Settings
+                    </button>
+                </form>
+            </section>
+
+            <!-- Email Configuration Section -->
+            <section class="settings-section">
+                <div class="section-header">
+                    <h2>Email Configuration</h2>
+                    <p class="section-description">Manage email notifications</p>
+                </div>
+                <form class="settings-form" id="emailSettingsForm">
+                    <div class="form-group">
+                        <div class="toggle-group">
+                            <label for="emailEnabled" class="toggle-label">Enable Email Notifications</label>
+                            <input
+                                type="checkbox"
+                                id="emailEnabled"
+                                class="toggle-checkbox"
+                                onchange="settings.updateEmailEnabled(this.checked)"
+                            />
+                            <span class="toggle-switch"></span>
+                        </div>
+                        <p class="form-help">When disabled, no emails will be sent</p>
+                    </div>
+                    <div class="form-group" id="senderEmailGroup" style="display: none;">
+                        <label for="senderEmail" class="form-label">Sender Email Address</label>
+                        <input
+                            type="email"
+                            id="senderEmail"
+                            class="form-input"
+                            placeholder="e.g., noreply@example.com"
+                        />
+                        <p class="form-help">This address will be used as the email "from" value.</p>
+                    </div>
+
+                    <!-- SMTP Configuration -->
+                    <div class="form-group smtp-group" id="smtpGroup" style="display: none; margin-top: 12px;">
+                        <label class="form-label">SMTP Server</label>
+                        <input type="text" id="smtpHost" class="form-input" placeholder="smtp.gmail.com" />
+                        <div style="display:flex; gap:8px; margin-top:8px;">
+                            <input type="number" id="smtpPort" class="form-input" placeholder="587" style="flex:1;" />
+                            <label style="display:flex; align-items:center; gap:8px;">
+                                <input type="checkbox" id="smtpSecure" /> Secure (TLS)
+                            </label>
+                        </div>
+                        <div style="display:flex; gap:8px; margin-top:8px;">
+                            <input type="email" id="smtpUser" class="form-input" placeholder="SMTP username / sender email" style="flex:1;" />
+                            <input type="password" id="smtpPass" class="form-input" placeholder="SMTP password / app password" style="flex:1;" />
+                        </div>
+                        <p class="form-help">Enter SMTP credentials to enable sending from the app. Passwords are stored in memory for this demo.</p>
+                        <div style="margin-top:12px; display:flex; gap:8px;">
+                            <button type="button" class="btn btn-primary" onclick="settings.saveEmailConfig()">Save Email Configuration</button>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Email Templates Section -->
+            <section class="settings-section">
+                <div class="section-header">
+                    <h2>Email Templates</h2>
+                    <p class="section-description">Customize email messages sent to guests</p>
+                </div>
+
+                <!-- Sign-up Confirmation Email -->
+                <div class="template-card">
+                    <div class="template-header">
+                        <h3>Sign-up Confirmation Email</h3>
+                        <button type="button" class="btn-reset" onclick="settings.resetTemplate('signup')" title="Reset to default">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <form class="template-form">
+                        <div class="form-group">
+                            <label for="signupTemplate" class="form-label">Email Body</label>
+                            <textarea
+                                id="signupTemplate"
+                                class="form-textarea"
+                                rows="8"
+                                placeholder="Email template"
+                            ></textarea>
+                            <p class="form-help">Available variables: {{event_name}}, {{group_name}}</p>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="settings.saveTemplate('signup')">
+                            Save Template
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Called Soon Email -->
+                <div class="template-card">
+                    <div class="template-header">
+                        <h3>Notification Email</h3>
+                        <button type="button" class="btn-reset" onclick="settings.resetTemplate('notification')" title="Reset to default">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <form class="template-form">
+                        <div class="form-group">
+                            <label for="notificationTemplate" class="form-label">Email Body</label>
+                            <textarea
+                                id="notificationTemplate"
+                                class="form-textarea"
+                                rows="8"
+                                placeholder="Email template"
+                            ></textarea>
+                            <p class="form-help">Available variables: {{event_name}}, {{group_name}}</p>
+                        </div>
+                        <button type="button" class="btn btn-primary" onclick="settings.saveTemplate('notification')">
+                            Save Template
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </main>
+
+        <!-- Toast Notification -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="settings.js"></script>
+</body>
+</html>

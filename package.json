@@ -1,0 +1,21 @@
+{
+  "name": "event-seating-dashboard",
+  "version": "1.0.0",
+  "description": "Event seating and waiting list operator dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "event",
+    "seating",
+    "dashboard"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "nodemailer": "^6.9.7"
+  }
+}
