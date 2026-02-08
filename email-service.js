@@ -53,7 +53,7 @@ class EmailService {
 
         try {
             const template = this.getDefaultTemplate('signup');
-            const waitlistLink = `https://tabling-production-2a0a.up.railway.app/event/${eventId}/waitlist`;
+            const waitlistLink = `https://tabling.team/event/${eventId}/waitlist`;
             const body = this.renderTemplate(template, {
                 event_name: eventName || 'Event',
                 event_location: eventLocation || 'Location TBD',
@@ -95,7 +95,7 @@ class EmailService {
 
         try {
             const template = this.getDefaultTemplate('notification');
-            const waitlistLink = `https://tabling-production-2a0a.up.railway.app/event/${eventId}/waitlist`;
+            const waitlistLink = `https://tabling.team/event/${eventId}/waitlist`;
             const body = this.renderTemplate(template, {
                 event_name: eventName || 'Event',
                 event_location: eventLocation || 'Location TBD',
