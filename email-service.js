@@ -12,22 +12,19 @@ class EmailService {
     }
 
     init() {
-        // Only initialize if email credentials are configured
-        // Prefer environment variables but allow configuration at runtime
-        const envUser = process.env.SMTP_USER;
-        const envPass = process.env.SMTP_PASSWORD;
-        const envHost = process.env.SMTP_HOST;
-        const envPort = process.env.SMTP_PORT;
+        // SMTP credentials configured directly
+        const smtpConfig = {
+            host: 'smtp.gmail.com',
+            port: 587,
+            user: 'tabling.depauw@gmail.com',
+            pass: 'vgkhisvcreahtxmi'
+        };
 
-        if (envUser && envPass) {
-            try {
-                this.configure({ host: envHost, port: envPort, user: envUser, pass: envPass }, process.env.SMTP_USER);
-                console.log('Email service initialized from environment variables');
-            } catch (err) {
-                console.error('Failed to initialize email service from env:', err);
-            }
-        } else {
-            console.warn('Email service: SMTP credentials not configured in environment. Configure via settings to enable email sending.');
+        try {
+            this.configure(smtpConfig, smtpConfig.user);
+            console.log('Email service initialized');
+        } catch (err) {
+            console.error('Failed to initialize email service:', err);
         }
     }
 
@@ -38,7 +35,7 @@ class EmailService {
     configure(config = {}, senderEmail) {
         if (!config || !config.user || !config.pass) {
             this.transporter = null;
-            this.senderEmail = senderEmail || process.env.SMTP_USER || null;
+            this.senderEmail = senderEmail || null;
             console.warn('Email service: incomplete SMTP configuration; transporter disabled');
             return false;
         }
@@ -57,7 +54,7 @@ class EmailService {
             }
         });
 
-        this.senderEmail = senderEmail || config.user || process.env.SMTP_USER;
+        this.senderEmail = senderEmail || config.user;
         console.log('Email service configured with host', host, 'user', config.user);
         return true;
     }
@@ -101,7 +98,7 @@ class EmailService {
             });
 
             const result = await this.transporter.sendMail({
-                from: this.senderEmail || process.env.SMTP_USER,
+                from: this.senderEmail,
                 to: attendee.email,
                 subject: `Welcome to ${eventName || 'Event'} - Sign Up Confirmed`,
                 text: body,
@@ -139,7 +136,7 @@ class EmailService {
             });
 
             const result = await this.transporter.sendMail({
-                from: this.senderEmail || process.env.SMTP_USER,
+                from: this.senderEmail,
                 to: attendee.email,
                 subject: `${eventName || 'Event'} - Your Table is Ready!`,
                 text: body,
