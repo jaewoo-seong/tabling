@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Event - Event Waiting List Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #ffffff;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+
+        .subtitle {
+            font-size: 0.875rem;
+            color: #64748b;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #64748b;
+            text-decoration: none;
+            margin-bottom: 24px;
+            font-size: 0.875rem;
+        }
+
+        .back-link:hover {
+            color: #1e293b;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+
+        .help-text {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #eab308;
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background: #eab308;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #ca8a04;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.875rem;
+        }
+
+        .success-message {
+            background: #dcfce7;
+            color: #16a34a;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.875rem;
+        }
+
+        .password-strength {
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .password-strength-bar {
+            height: 100%;
+            width: 0;
+            transition: all 0.3s;
+            border-radius: 2px;
+        }
+
+        .strength-weak { background: #ef4444; width: 33%; }
+        .strength-medium { background: #eab308; width: 66%; }
+        .strength-strong { background: #16a34a; width: 100%; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Back to Start</a>
+        
+        <div class="header">
+            <h1>Create New Event</h1>
+            <p class="subtitle">Set up your event waiting list</p>
+        </div>
+
+        <div class="card">
+            <div id="messageArea"></div>
+            
+            <form id="createEventForm">
+                <div class="form-group">
+                    <label for="eventName">Event Name *</label>
+                    <input 
+                        type="text" 
+                        id="eventName" 
+                        placeholder="e.g., Grand Opening Dinner"
+                        required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="location">Location *</label>
+                    <input 
+                        type="text" 
+                        id="location" 
+                        placeholder="e.g., Downtown Restaurant"
+                        required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="eventId">Event ID *</label>
+                    <input 
+                        type="text" 
+                        id="eventId" 
+                        placeholder="e.g., grand-opening-2026"
+                        pattern="[a-z0-9-]+"
+                        required
+                    />
+                    <p class="help-text">Lowercase letters, numbers, and hyphens only. This will be your unique event identifier.</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Event Password *</label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        placeholder="Create a secure password"
+                        minlength="6"
+                        required
+                    />
+                    <div class="password-strength">
+                        <div id="strengthBar" class="password-strength-bar"></div>
+                    </div>
+                    <p class="help-text">Minimum 6 characters. This password will protect your event dashboard and settings.</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password *</label>
+                    <input 
+                        type="password" 
+                        id="confirmPassword" 
+                        placeholder="Re-enter your password"
+                        minlength="6"
+                        required
+                    />
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    Create Event
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const eventIdInput = document.getElementById('eventId');
+        const passwordInput = document.getElementById('password');
+        const strengthBar = document.getElementById('strengthBar');
+        const form = document.getElementById('createEventForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const messageArea = document.getElementById('messageArea');
+
+        // Auto-format event ID
+        eventIdInput.addEventListener('input', (e) => {
+            e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+        });
+
+        // Password strength indicator
+        passwordInput.addEventListener('input', (e) => {
+            const password = e.target.value;
+            let strength = 0;
+            
+            if (password.length >= 6) strength++;
+            if (password.length >= 10) strength++;
+            if (/[A-Z]/.test(password) && /[a-z]/.test(password)) strength++;
+            if (/[0-9]/.test(password)) strength++;
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+            
+            strengthBar.className = 'password-strength-bar';
+            if (strength >= 1 && strength <= 2) {
+                strengthBar.classList.add('strength-weak');
+            } else if (strength >= 3 && strength <= 4) {
+                strengthBar.classList.add('strength-medium');
+            } else if (strength >= 5) {
+                strengthBar.classList.add('strength-strong');
+            }
+        });
+
+        // Handle form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            messageArea.innerHTML = '';
+            
+            const eventName = document.getElementById('eventName').value.trim();
+            const location = document.getElementById('location').value.trim();
+            const eventId = document.getElementById('eventId').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            // Validation
+            if (!eventName || !location || !eventId || !password || !confirmPassword) {
+                messageArea.innerHTML = '<div class="error-message">All fields are required</div>';
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                messageArea.innerHTML = '<div class="error-message">Passwords do not match</div>';
+                return;
+            }
+            
+            if (password.length < 6) {
+                messageArea.innerHTML = '<div class="error-message">Password must be at least 6 characters</div>';
+                return;
+            }
+            
+            // Submit
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Creating Event...';
+            
+            try {
+                const response = await fetch('/api/events', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        eventName,
+                        location,
+                        eventId,
+                        password,
+                        confirmPassword
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    messageArea.innerHTML = `<div class="error-message">${data.error || 'Failed to create event'}</div>`;
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Create Event';
+                    return;
+                }
+                
+                messageArea.innerHTML = `<div class="success-message">Event created successfully! Redirecting to login...</div>`;
+                
+                // Redirect to event login page
+                setTimeout(() => {
+                    window.location.href = `/event/${eventId}/login`;
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                messageArea.innerHTML = '<div class="error-message">Failed to create event. Please try again.</div>';
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create Event';
+            }
+        });
+    </script>
+</body>
+</html>
