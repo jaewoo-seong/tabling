@@ -8,7 +8,7 @@ const { Resend } = require('resend');
 class EmailService {
     constructor() {
         this.resend = null;
-        this.senderEmail = 'onboarding@resend.dev'; // Use verified domain in production
+        this.senderEmail = 'noreply@tabling.team';
         this.init();
     }
 
