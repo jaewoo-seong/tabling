@@ -1,66 +1,31 @@
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
 
 /**
  * Email Service
- * Handles sending emails via Gmail SMTP
+ * Handles sending emails via Resend API
  */
 
 class EmailService {
     constructor() {
-        this.transporter = null;
+        this.resend = null;
+        this.senderEmail = 'onboarding@resend.dev'; // Use verified domain in production
         this.init();
     }
 
     init() {
-        // SMTP credentials configured directly
-        const smtpConfig = {
-            host: 'smtp.gmail.com',
-            port: 587,
-            user: 'tabling.depauw@gmail.com',
-            pass: 'vgkhisvcreahtxmi'
-        };
+        // Resend API key configured directly
+        const apiKey = 're_76LjB9dg_KYg3mvEYK2mtE6pwtxBj5FND';
 
         try {
-            this.configure(smtpConfig, smtpConfig.user);
-            console.log('Email service initialized');
+            this.resend = new Resend(apiKey);
+            console.log('Email service initialized with Resend');
         } catch (err) {
             console.error('Failed to initialize email service:', err);
         }
     }
 
-    /**
-     * Configure SMTP transporter from given config object
-     * config: { host, port, user, pass, secure }
-     */
-    configure(config = {}, senderEmail) {
-        if (!config || !config.user || !config.pass) {
-            this.transporter = null;
-            this.senderEmail = senderEmail || null;
-            console.warn('Email service: incomplete SMTP configuration; transporter disabled');
-            return false;
-        }
-
-        const host = config.host || 'smtp.gmail.com';
-        const port = parseInt(config.port, 10) || 587;
-        const secure = !!config.secure; // true for 465, false for 587
-
-        this.transporter = nodemailer.createTransport({
-            host,
-            port,
-            secure,
-            auth: {
-                user: config.user,
-                pass: config.pass
-            }
-        });
-
-        this.senderEmail = senderEmail || config.user;
-        console.log('Email service configured with host', host, 'user', config.user);
-        return true;
-    }
-
     isConfigured() {
-        return this.transporter !== null;
+        return this.resend !== null;
     }
 
     /**
@@ -97,15 +62,19 @@ class EmailService {
                 waitlist_link: waitlistLink
             });
 
-            const result = await this.transporter.sendMail({
+            const { data, error } = await this.resend.emails.send({
                 from: this.senderEmail,
-                to: attendee.email,
+                to: [attendee.email],
                 subject: `Welcome to ${eventName || 'Event'} - Sign Up Confirmed`,
                 text: body,
                 html: this.convertToHtml(body)
             });
 
-            console.log(`Sign-up confirmation email sent to ${attendee.email}`, result.messageId);
+            if (error) {
+                throw error;
+            }
+
+            console.log(`Sign-up confirmation email sent to ${attendee.email}`, data.id);
             return true;
         } catch (error) {
             console.error(`Failed to send sign-up confirmation email to ${attendee.email}:`, error);
@@ -135,15 +104,19 @@ class EmailService {
                 waitlist_link: waitlistLink
             });
 
-            const result = await this.transporter.sendMail({
+            const { data, error } = await this.resend.emails.send({
                 from: this.senderEmail,
-                to: attendee.email,
+                to: [attendee.email],
                 subject: `${eventName || 'Event'} - Your Table is Ready!`,
                 text: body,
                 html: this.convertToHtml(body)
             });
 
-            console.log(`Notification email sent to ${attendee.email}`, result.messageId);
+            if (error) {
+                throw error;
+            }
+
+            console.log(`Notification email sent to ${attendee.email}`, data.id);
             return true;
         } catch (error) {
             console.error(`Failed to send notification email to ${attendee.email}:`, error);
