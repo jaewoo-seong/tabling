@@ -19,13 +19,21 @@ const {
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Build BASE_URL: Railway sets RAILWAY_PUBLIC_DOMAIN automatically
+const BASE_URL = process.env.BASE_URL
+  || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : null)
+  || `http://localhost:${PORT}`;
+
 // ==========================================
 // MIDDLEWARE
 // ==========================================
 
+// Trust Railway's reverse proxy so secure cookies & req.protocol work
+app.set('trust proxy', 1);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname)));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // Session configuration
 if (!process.env.SESSION_SECRET) {
@@ -38,7 +46,7 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   cookie: { 
-    secure: false, // set to true in production with HTTPS
+    secure: process.env.NODE_ENV === 'production',
     maxAge: 24 * 60 * 60 * 1000 // 24 hours
   }
 }));
@@ -69,17 +77,17 @@ function requireEventAuth(req, res, next) {
 
 // Start page - event selection/creation
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'start.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'start.html'));
 });
 
 // Event creation page
 app.get('/create-event', (req, res) => {
-  res.sendFile(path.join(__dirname, 'create-event.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'create-event.html'));
 });
 
 // Event login page
 app.get('/event/:eventId/login', (req, res) => {
-  res.sendFile(path.join(__dirname, 'event-login.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'event-login.html'));
 });
 
 // Public signup page (no auth required)
@@ -88,7 +96,7 @@ app.get('/event/:eventId/signup', async (req, res) => {
   if (!(await eventQueries.exists(eventId))) {
     return res.status(404).send('Event not found');
   }
-  res.sendFile(path.join(__dirname, 'signup.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'signup.html'));
 });
 
 // Public waitlist page (no auth required)
@@ -97,7 +105,7 @@ app.get('/event/:eventId/waitlist', async (req, res) => {
   if (!(await eventQueries.exists(eventId))) {
     return res.status(404).send('Event not found');
   }
-  res.sendFile(path.join(__dirname, 'waitlist.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'waitlist.html'));
 });
 
 // Public RSVP reservation page (no auth required)
@@ -106,7 +114,7 @@ app.get('/event/:eventId/rsvp', async (req, res) => {
   if (!(await eventQueries.exists(eventId))) {
     return res.status(404).send('Event not found');
   }
-  res.sendFile(path.join(__dirname, 'rsvp-reservation.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'rsvp-reservation.html'));
 });
 
 // RSVP cancellation page (no auth required)
@@ -115,7 +123,7 @@ app.get('/event/:eventId/rsvp/cancel', async (req, res) => {
   if (!(await eventQueries.exists(eventId))) {
     return res.status(404).send('Event not found');
   }
-  res.sendFile(path.join(__dirname, 'rsvp-cancel.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'rsvp-cancel.html'));
 });
 
 // ==========================================
@@ -128,17 +136,17 @@ app.get('/event/:eventId/dashboard', requireEventAuth, async (req, res) => {
   if (event && event.eventType === 'rsvp') {
     return res.redirect(`/event/${req.params.eventId}/rsvp/dashboard`);
   }
-  res.sendFile(path.join(__dirname, 'dashboard.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'dashboard.html'));
 });
 
 // RSVP Dashboard (protected)
 app.get('/event/:eventId/rsvp/dashboard', requireEventAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, 'rsvp-dashboard.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'rsvp-dashboard.html'));
 });
 
 // RSVP Email Settings (protected)
 app.get('/event/:eventId/email-settings', requireEventAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, 'rsvp-email-settings.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pages', 'rsvp-email-settings.html'));
 });
 
 // ==========================================
@@ -605,7 +613,7 @@ app.post('/api/event/:eventId/rsvp/sections/:sectionId/reservations', async (req
   if (email && emailService.isConfigured()) {
     try {
       const confirmationCode = reservation.id.slice(0, 8).toUpperCase();
-      const cancelLink = `http://localhost:${PORT}/event/${eventId}/rsvp/cancel?code=${confirmationCode}`;
+      const cancelLink = `${BASE_URL}/event/${eventId}/rsvp/cancel?code=${confirmationCode}`;
       
       const subject = renderTemplate(bookingTemplate.subject, {
         guest_name: name,
@@ -671,7 +679,7 @@ app.delete('/api/event/:eventId/rsvp/sections/:sectionId/reservations/:reservati
     const cancelTemplate = templates.cancellation || getDefaultRsvpTemplate('cancellation');
     
     try {
-      const reservationLink = `http://localhost:${PORT}/event/${eventId}/rsvp`;
+      const reservationLink = `${BASE_URL}/event/${eventId}/rsvp`;
       
       const subject = renderTemplate(cancelTemplate.subject, {
         guest_name: deleted.name,

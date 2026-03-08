@@ -201,10 +201,12 @@
                 </button>
             </form>
 
-            <div class="public-links">
+            <div class="public-links" id="publicLinks">
                 <p>No password required:</p>
-                <a href="#" id="signupLink" class="link-btn">Join Waiting List</a>
-                <a href="#" id="waitlistLink" class="link-btn">View Public Waitlist</a>
+                <a href="#" id="signupLink" class="link-btn" style="display:none;">Join Waiting List</a>
+                <a href="#" id="waitlistLink" class="link-btn" style="display:none;">View Public Waitlist</a>
+                <a href="#" id="rsvpLink" class="link-btn" style="display:none;">Make a Reservation</a>
+                <a href="#" id="rsvpCancelLink" class="link-btn" style="display:none;">Cancel a Reservation</a>
             </div>
         </div>
     </div>
@@ -216,11 +218,13 @@
         const messageArea = document.getElementById('messageArea');
         const eventInfoArea = document.getElementById('eventInfoArea');
         
-        // Update public links
+        // Set link hrefs
         document.getElementById('signupLink').href = `/event/${eventId}/signup`;
         document.getElementById('waitlistLink').href = `/event/${eventId}/waitlist`;
+        document.getElementById('rsvpLink').href = `/event/${eventId}/rsvp`;
+        document.getElementById('rsvpCancelLink').href = `/event/${eventId}/rsvp/cancel`;
 
-        // Load event info
+        // Load event info & show correct public links
         async function loadEventInfo() {
             try {
                 const response = await fetch(`/api/event/${eventId}/info`);
@@ -240,6 +244,15 @@
                     <div class="event-name">${event.eventName}</div>
                     <div class="event-location">${event.location}</div>
                 `;
+
+                // Show links based on event type
+                if (event.eventType === 'rsvp') {
+                    document.getElementById('rsvpLink').style.display = '';
+                    document.getElementById('rsvpCancelLink').style.display = '';
+                } else {
+                    document.getElementById('signupLink').style.display = '';
+                    document.getElementById('waitlistLink').style.display = '';
+                }
             } catch (error) {
                 console.error('Error loading event info:', error);
                 eventInfoArea.innerHTML = `

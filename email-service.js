@@ -91,7 +91,8 @@ class EmailService {
 
         try {
             const template = this.getDefaultTemplate('signup');
-            const waitlistLink = `http://localhost:3000/event/${eventId}/waitlist`;
+            const baseUrl = process.env.BASE_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${process.env.PORT || 3000}`);
+            const waitlistLink = `${baseUrl}/event/${eventId}/waitlist`;
             const body = this.renderTemplate(template, {
                 event_name: eventName || 'Event',
                 event_location: eventLocation || 'Location TBD',
@@ -129,7 +130,8 @@ class EmailService {
 
         try {
             const template = this.getDefaultTemplate('notification');
-            const waitlistLink = `http://localhost:3000/event/${eventId}/waitlist`;
+            const baseUrl = process.env.BASE_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${process.env.PORT || 3000}`);
+            const waitlistLink = `${baseUrl}/event/${eventId}/waitlist`;
             const body = this.renderTemplate(template, {
                 event_name: eventName || 'Event',
                 event_location: eventLocation || 'Location TBD',
