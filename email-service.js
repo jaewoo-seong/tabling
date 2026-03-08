@@ -81,12 +81,7 @@ class EmailService {
     /**
      * Send sign-up confirmation email
      */
-    async sendSignupConfirmation(attendee, settings) {
-        if (!settings.emailEnabled) {
-            console.log(`Email skipped for ${attendee.email}: emails disabled in settings`);
-            return false;
-        }
-
+    async sendSignupConfirmation(attendee, eventName, eventLocation, eventId) {
         if (!attendee.email) return false;
 
         if (!this.isConfigured()) {
@@ -95,16 +90,20 @@ class EmailService {
         }
 
         try {
-            const template = settings.templates?.signup || this.getDefaultTemplate('signup');
+            const template = this.getDefaultTemplate('signup');
+            const waitlistLink = `http://localhost:3000/event/${eventId}/waitlist`;
             const body = this.renderTemplate(template, {
-                event_name: settings.eventName || 'Event',
-                group_name: attendee.name
+                event_name: eventName || 'Event',
+                event_location: eventLocation || 'Location TBD',
+                group_name: attendee.name,
+                group_size: attendee.groupSize,
+                waitlist_link: waitlistLink
             });
 
             const result = await this.transporter.sendMail({
-                from: settings.senderEmail || this.senderEmail || process.env.SMTP_USER,
+                from: this.senderEmail || process.env.SMTP_USER,
                 to: attendee.email,
-                subject: `Welcome to ${settings.eventName || 'Event'} - Sign Up Confirmed`,
+                subject: `Welcome to ${eventName || 'Event'} - Sign Up Confirmed`,
                 text: body,
                 html: this.convertToHtml(body)
             });
@@ -120,12 +119,7 @@ class EmailService {
     /**
      * Send "called soon" notification email
      */
-    async sendNotificationEmail(attendee, settings) {
-        if (!settings.emailEnabled) {
-            console.log(`Email skipped for ${attendee.email}: emails disabled in settings`);
-            return false;
-        }
-
+    async sendNotificationEmail(attendee, eventName, eventLocation, eventId) {
         if (!attendee.email) return false;
 
         if (!this.isConfigured()) {
@@ -134,16 +128,20 @@ class EmailService {
         }
 
         try {
-            const template = settings.templates?.notification || this.getDefaultTemplate('notification');
+            const template = this.getDefaultTemplate('notification');
+            const waitlistLink = `http://localhost:3000/event/${eventId}/waitlist`;
             const body = this.renderTemplate(template, {
-                event_name: settings.eventName || 'Event',
-                group_name: attendee.name
+                event_name: eventName || 'Event',
+                event_location: eventLocation || 'Location TBD',
+                group_name: attendee.name,
+                group_size: attendee.groupSize,
+                waitlist_link: waitlistLink
             });
 
             const result = await this.transporter.sendMail({
-                from: settings.senderEmail || this.senderEmail || process.env.SMTP_USER,
+                from: this.senderEmail || process.env.SMTP_USER,
                 to: attendee.email,
-                subject: `${settings.eventName || 'Event'} - Your Table is Ready!`,
+                subject: `${eventName || 'Event'} - Your Table is Ready!`,
                 text: body,
                 html: this.convertToHtml(body)
             });
@@ -193,17 +191,39 @@ class EmailService {
 
 Thank you for joining the waiting list for {{event_name}}!
 
-Your reservation is confirmed and you'll be notified when your table is ready. Please check your email for updates.
+Your reservation is confirmed. We'll notify you when your table is ready.
 
-See you soon!`,
+Party Size: {{group_size}}
+Event: {{event_name}}
+Location: {{event_location}}
+
+You can check your position in the waiting list at:
+{{waitlist_link}}
+
+Please keep your phone handy for notifications.
+
+See you soon!
+
+The {{event_name}} Team`,
             notification: `Hello {{group_name}},
 
-Great news! Your table at {{event_name}} is almost ready. Please come to the counter now.
+Great news! Your table at {{event_name}} is ready!
 
-Thank you!`
+Please come to the host stand now. We'll be holding your table for the next 10 minutes.
+
+Party Size: {{group_size}}
+Location: {{event_location}}
+
+View the current waiting list:
+{{waitlist_link}}
+
+Thank you for your patience!
+
+The {{event_name}} Team`
         };
         return templates[templateKey] || '';
     }
 }
 
 module.exports = new EmailService();
+

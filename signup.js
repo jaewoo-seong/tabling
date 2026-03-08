@@ -1,6 +1,44 @@
 /**
  * Signup Flow State Management
  */
+
+// Get event ID from URL
+const eventId = window.location.pathname.split('/')[2];
+let maxGroupSize = 10;
+
+// Load event info
+async function loadEventInfo() {
+    try {
+        const response = await fetch(`/api/event/${eventId}/info`);
+        if (response.ok) {
+            const event = await response.json();
+            document.getElementById('eventTitle').textContent = event.eventName;
+            document.title = `${event.eventName} - Join Waiting List`;
+            maxGroupSize = event.maxGroupSize || 10;
+            generateGroupSizeButtons(maxGroupSize);
+        }
+    } catch (error) {
+        console.error('Error loading event info:', error);
+    }
+}
+
+// Generate group size buttons
+function generateGroupSizeButtons(max) {
+    const container = document.getElementById('groupSizeButtons');
+    container.innerHTML = '';
+    for (let i = 1; i <= max; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'group-size-btn' + (i === 1 ? ' active' : '');
+        btn.dataset.size = i;
+        btn.textContent = i;
+        container.appendChild(btn);
+    }
+}
+
+// Load event info on page load
+document.addEventListener('DOMContentLoaded', loadEventInfo);
+
 class SignupFlow {
     constructor() {
         this.state = {
@@ -9,6 +47,7 @@ class SignupFlow {
             email: ''
         };
         this.currentStep = 1;
+        this.eventId = eventId;
         this.init();
     }
 
@@ -29,38 +68,16 @@ class SignupFlow {
 
         step1Next.addEventListener('click', () => this.goToStep(2));
 
-        // Step 2: Group Size
-        const groupSizeInput = document.getElementById('groupSizeInput');
-        const groupSizeDecrease = document.getElementById('groupSizeDecrease');
-        const groupSizeIncrease = document.getElementById('groupSizeIncrease');
+        // Step 2: Group Size (button clicks)
         const step2Back = document.getElementById('step2-back');
         const step2Next = document.getElementById('step2-next');
 
-        groupSizeInput.addEventListener('input', (e) => {
-            let value = parseInt(e.target.value, 10);
-            if (isNaN(value) || value < 1) value = 1;
-            if (value > 10) value = 10;
-            e.target.value = value;
-            this.updateState('groupSize', value);
-        });
-
-        groupSizeDecrease.addEventListener('click', (e) => {
-            e.preventDefault();
-            let current = parseInt(groupSizeInput.value, 10);
-            if (current > 1) {
-                current--;
-                groupSizeInput.value = current;
-                this.updateState('groupSize', current);
-            }
-        });
-
-        groupSizeIncrease.addEventListener('click', (e) => {
-            e.preventDefault();
-            let current = parseInt(groupSizeInput.value, 10);
-            if (current < 10) {
-                current++;
-                groupSizeInput.value = current;
-                this.updateState('groupSize', current);
+        document.getElementById('groupSizeButtons').addEventListener('click', (e) => {
+            if (e.target.classList.contains('group-size-btn')) {
+                document.querySelectorAll('.group-size-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                const size = parseInt(e.target.dataset.size, 10);
+                this.updateState('groupSize', size);
             }
         });
 
@@ -77,17 +94,22 @@ class SignupFlow {
             this.clearError('emailError');
         });
 
+        // Domain buttons
+        const domainButtons = document.querySelectorAll('.domain-btn');
+        domainButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                domainButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
         step3Back.addEventListener('click', () => this.goToStep(2));
         step3Submit.addEventListener('click', () => this.handleSubmit());
 
         // Confirmation Page
         const confirmationRestart = document.getElementById('confirmation-restart');
-        const confirmationWaitlist = document.getElementById('confirmation-waitlist');
 
         confirmationRestart.addEventListener('click', () => this.restart());
-        confirmationWaitlist.addEventListener('click', () => {
-            window.location.href = '/waitlist';
-        });
 
         // Error Banner
         const errorClose = document.getElementById('errorClose');
@@ -110,7 +132,9 @@ class SignupFlow {
                 this.state = JSON.parse(stored);
                 // Restore input values
                 document.getElementById('nameInput').value = this.state.name;
-                document.getElementById('groupSizeInput').value = this.state.groupSize;
+                document.querySelectorAll('.group-size-btn').forEach(btn => {
+                    btn.classList.toggle('active', parseInt(btn.dataset.size) === this.state.groupSize);
+                });
                 document.getElementById('emailInput').value = this.state.email;
 
                 // Update button states
@@ -128,11 +152,21 @@ class SignupFlow {
         });
 
         // Show next step
-        const nextStep = document.getElementById(`step-${stepNumber}`) || document.getElementById('confirmation');
+        let nextStep;
+        if (stepNumber === 'confirmation') {
+            nextStep = document.getElementById('confirmation');
+        } else {
+            nextStep = document.getElementById(`step-${stepNumber}`);
+        }
+        
         if (nextStep) {
             nextStep.classList.add('active');
             this.currentStep = stepNumber;
-            this.updateProgressIndicator(stepNumber);
+            
+            // Only update progress for numbered steps
+            if (typeof stepNumber === 'number') {
+                this.updateProgressIndicator(stepNumber);
+            }
 
             // Scroll to top
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -156,7 +190,8 @@ class SignupFlow {
 
     validateEmail(email) {
         if (!email) return true; // Optional field
-        const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        // Validate username only - no spaces or @ symbols, alphanumeric with dots/underscores/hyphens
+        const regex = /^[a-zA-Z0-9._-]+$/;
         return regex.test(email);
     }
 
@@ -184,7 +219,7 @@ class SignupFlow {
         let isValid = true;
 
         if (this.state.email && !this.validateEmail(this.state.email)) {
-            document.getElementById('emailError').textContent = 'Please enter a valid email address';
+            document.getElementById('emailError').textContent = 'Please enter a valid username (letters, numbers, dots, underscores, hyphens only)';
             isValid = false;
         }
 
@@ -194,7 +229,15 @@ class SignupFlow {
         this.showLoading();
 
         try {
-            const response = await fetch('/api/attendees', {
+            // Combine email username + domain
+            let email = this.state.email.trim().toLowerCase();
+            if (email) {
+                const activeBtn = document.querySelector('.domain-btn.active');
+                const domain = activeBtn ? activeBtn.dataset.domain : 'depauw.edu';
+                email = email + '@' + domain;
+            }
+
+            const response = await fetch(`/api/event/${this.eventId}/attendees`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -202,7 +245,7 @@ class SignupFlow {
                 body: JSON.stringify({
                     name: this.state.name.trim(),
                     groupSize: this.state.groupSize,
-                    email: this.state.email.trim().toLowerCase() || null,
+                    email: email || null,
                     status: 'waiting',
                     registeredAt: new Date().toISOString()
                 })
@@ -237,6 +280,11 @@ class SignupFlow {
             <strong>Group Size:</strong> ${attendeeData.groupSize}
         `;
         this.goToStep('confirmation');
+
+        // Auto-restart after 3 seconds
+        setTimeout(() => {
+            this.restart();
+        }, 3000);
     }
 
     showLoading() {
@@ -258,7 +306,9 @@ class SignupFlow {
 
         // Reset form
         document.getElementById('nameInput').value = '';
-        document.getElementById('groupSizeInput').value = 1;
+        document.querySelectorAll('.group-size-btn').forEach((b, i) => {
+            b.classList.toggle('active', i === 0);
+        });
         document.getElementById('emailInput').value = '';
         document.getElementById('step1-next').disabled = true;
 

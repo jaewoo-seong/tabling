@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waiting List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #ffffff;
+            color: #1e293b;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+
+        .event-info {
+            color: #64748b;
+            font-size: 1rem;
+        }
+
+        .waitlist-summary {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 32px;
+            margin-bottom: 24px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .waitlist-summary p {
+            color: #64748b;
+            font-size: 1rem;
+        }
+
+        .waitlist-count {
+            font-size: 4rem;
+            font-weight: 700;
+            color: #eab308;
+            margin: 16px 0;
+        }
+
+        .last-update {
+            font-size: 0.875rem;
+            color: #94a3b8;
+        }
+
+        .section {
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .called-section {
+            display: none;
+        }
+
+        .called-section.visible {
+            display: block;
+        }
+
+        .list-container {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .called-list {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+
+        .list-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .called-list .list-item {
+            border-bottom-color: #bbf7d0;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .item-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .item-meta {
+            font-size: 0.875rem;
+            color: #64748b;
+        }
+
+        .called-list .item-meta {
+            color: #22c55e;
+        }
+
+        .badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .badge-waiting {
+            background: rgba(234, 179, 8, 0.15);
+            color: #ca8a04;
+        }
+
+        .badge-called {
+            background: #22c55e;
+            color: #ffffff;
+        }
+
+        .empty-state {
+            padding: 48px 24px;
+            text-align: center;
+            color: #64748b;
+        }
+
+        .actions {
+            margin-top: 32px;
+            text-align: center;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 14px 28px;
+            background: #eab308;
+            color: #ffffff;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: #ca8a04;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 48px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e2e8f0;
+            border-top-color: #eab308;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-state {
+            padding: 48px 24px;
+            text-align: center;
+            color: #dc2626;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            .waitlist-count {
+                font-size: 3rem;
+            }
+
+            .list-item {
+                padding: 14px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 id="eventName">Loading...</h1>
+            <p class="event-info" id="eventLocation"></p>
+        </header>
+
+        <div class="waitlist-summary">
+            <p>People Waiting</p>
+            <div class="waitlist-count" id="waitingCount">-</div>
+            <p class="last-update" id="lastUpdate">Loading...</p>
+        </div>
+
+        <!-- Called Teams Section -->
+        <section class="section called-section" id="calledSection">
+            <h2 class="section-title">📢 Called Teams</h2>
+            <div class="list-container called-list" id="calledList"></div>
+        </section>
+
+        <!-- Waiting List Section -->
+        <section class="section">
+            <h2 class="section-title">📋 Waiting List</h2>
+            <div class="list-container" id="waitingList">
+                <div class="loading">
+                    <div class="spinner"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Get event ID from URL
+        const eventId = window.location.pathname.split('/')[2];
+
+        // Load event info
+        async function loadEventInfo() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/info`);
+                if (response.ok) {
+                    const event = await response.json();
+                    document.getElementById('eventName').textContent = event.eventName;
+                    document.getElementById('eventLocation').textContent = event.location;
+                    document.title = `${event.eventName} - Waiting List`;
+                }
+            } catch (error) {
+                console.error('Error loading event info:', error);
+            }
+        }
+
+        // Load waitlist data
+        async function loadWaitlist() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/attendees`);
+                if (!response.ok) throw new Error('Failed to load waitlist');
+                
+                const data = await response.json();
+                
+                const waiting = data.filter(a => a.status === 'waiting');
+                const notified = data.filter(a => a.status === 'waiting' && a.notifiedAt)
+                    .sort((a, b) => new Date(b.notifiedAt) - new Date(a.notifiedAt))
+                    .slice(0, 3);
+                
+                // Update count
+                document.getElementById('waitingCount').textContent = waiting.length;
+                document.getElementById('lastUpdate').textContent = 
+                    `Last updated: ${new Date().toLocaleTimeString()}`;
+                
+                // Display called/notified section
+                const calledSection = document.getElementById('calledSection');
+                const calledList = document.getElementById('calledList');
+                
+                if (notified.length > 0) {
+                    calledSection.classList.add('visible');
+                    calledList.innerHTML = notified.map(a => {
+                        const notifiedTime = new Date(a.notifiedAt).toLocaleTimeString();
+                        return `
+                            <div class="list-item">
+                                <div class="item-info">
+                                    <div class="item-name">${escapeHtml(a.name)}</div>
+                                    <div class="item-meta">Notified at ${notifiedTime}</div>
+                                </div>
+                                <span class="badge badge-called">${a.groupSize} ${a.groupSize === 1 ? 'person' : 'people'}</span>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    calledSection.classList.remove('visible');
+                }
+                
+                // Display waiting list
+                const waitingList = document.getElementById('waitingList');
+                
+                if (waiting.length === 0) {
+                    waitingList.innerHTML = '<div class="empty-state">No one is currently waiting</div>';
+                    return;
+                }
+                
+                waitingList.innerHTML = waiting.map((a, i) => `
+                    <div class="list-item">
+                        <div class="item-info">
+                            <div class="item-name">#${i + 1} - ${escapeHtml(a.name)}</div>
+                            <div class="item-meta">Joined at ${new Date(a.registeredAt).toLocaleTimeString()}</div>
+                        </div>
+                        <span class="badge badge-waiting">${a.groupSize} ${a.groupSize === 1 ? 'person' : 'people'}</span>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Error loading waitlist:', error);
+                document.getElementById('waitingList').innerHTML = 
+                    '<div class="error-state">Failed to load waitlist. Please refresh the page.</div>';
+            }
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize
+        loadEventInfo();
+        loadWaitlist();
+
+        // Auto-refresh every 5 seconds
+        setInterval(loadWaitlist, 5000);
+    </script>
+</body>
+</html>

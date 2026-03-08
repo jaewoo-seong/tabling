@@ -7,14 +7,126 @@ class Dashboard {
     constructor() {
         this.attendees = [];
         this.updateInterval = null;
+        this.eventId = window.location.pathname.split('/')[2];
+        this.maxGroupSize = 10;
         this.init();
     }
 
     init() {
+        this.setupLinks();
+        this.loadEventInfo();
         this.attachEventListeners();
+        this.attachMaxGroupSizeListeners();
         this.loadData();
         // Auto-refresh every 5 seconds
         this.updateInterval = setInterval(() => this.loadData(), 5000);
+    }
+
+    setupLinks() {
+        const waitlistLink = document.getElementById('waitlistLink');
+        const signupLink = document.getElementById('signupLink');
+        if (waitlistLink) waitlistLink.href = `/event/${this.eventId}/waitlist`;
+        if (signupLink) signupLink.href = `/event/${this.eventId}/signup`;
+    }
+
+    async loadEventInfo() {
+        try {
+            const response = await fetch(`/api/event/${this.eventId}/info`);
+            if (response.ok) {
+                const event = await response.json();
+                const eventNameEl = document.getElementById('eventName');
+                const eventLocationEl = document.getElementById('eventLocation');
+                if (eventNameEl) eventNameEl.textContent = event.eventName;
+                if (eventLocationEl) eventLocationEl.textContent = event.location;
+                document.title = `${event.eventName} - Dashboard`;
+                
+                // Set max group size
+                this.maxGroupSize = event.maxGroupSize || 10;
+                this.updateMaxGroupSizeUI(this.maxGroupSize);
+            }
+        } catch (error) {
+            console.error('Error loading event info:', error);
+        }
+    }
+
+    updateMaxGroupSizeUI(size) {
+        document.querySelectorAll('.max-group-btn').forEach(btn => {
+            btn.classList.toggle('active', parseInt(btn.dataset.size) === size);
+        });
+    }
+
+    attachMaxGroupSizeListeners() {
+        const container = document.getElementById('maxGroupButtons');
+        if (container) {
+            container.addEventListener('click', (e) => {
+                if (e.target.classList.contains('max-group-btn')) {
+                    // Just toggle active state, don't save yet
+                    document.querySelectorAll('.max-group-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    this.pendingMaxGroupSize = parseInt(e.target.dataset.size);
+                }
+            });
+        }
+
+        const saveBtn = document.getElementById('saveMaxGroupSize');
+        if (saveBtn) {
+            saveBtn.addEventListener('click', async () => {
+                const activeBtn = document.querySelector('.max-group-btn.active');
+                if (activeBtn) {
+                    const size = parseInt(activeBtn.dataset.size);
+                    await this.updateMaxGroupSize(size);
+                }
+            });
+        }
+    }
+
+    async updateMaxGroupSize(size) {
+        const saveBtn = document.getElementById('saveMaxGroupSize');
+        if (saveBtn) {
+            saveBtn.innerHTML = 'Saving...';
+            saveBtn.disabled = true;
+        }
+        
+        try {
+            const response = await fetch(`/api/event/${this.eventId}/max-group-size`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ maxGroupSize: size })
+            });
+            
+            if (response.ok) {
+                this.maxGroupSize = size;
+                if (saveBtn) {
+                    saveBtn.classList.add('saved');
+                    saveBtn.innerHTML = '<svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Saved';
+                    setTimeout(() => {
+                        saveBtn.classList.remove('saved');
+                        saveBtn.innerHTML = 'Save';
+                        saveBtn.disabled = false;
+                    }, 1500);
+                }
+            } else {
+                const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+                console.error('Failed to update max group size:', error);
+                if (saveBtn) {
+                    saveBtn.innerHTML = 'Error';
+                    setTimeout(() => {
+                        saveBtn.innerHTML = 'Save';
+                        saveBtn.disabled = false;
+                    }, 1500);
+                }
+            }
+        } catch (error) {
+            console.error('Error updating max group size:', error);
+            if (saveBtn) {
+                saveBtn.innerHTML = 'Error';
+                setTimeout(() => {
+                    saveBtn.innerHTML = 'Save';
+                    saveBtn.disabled = false;
+                }, 1500);
+            }
+        }
     }
 
     attachEventListeners() {
@@ -22,11 +134,24 @@ class Dashboard {
         if (refreshBtn) {
             refreshBtn.addEventListener('click', () => this.refresh());
         }
+
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', async () => {
+                try {
+                    await fetch(`/api/event/${this.eventId}/logout`, { method: 'POST' });
+                    window.location.href = '/';
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    window.location.href = '/';
+                }
+            });
+        }
     }
 
     async loadData() {
         try {
-            const response = await fetch('/api/attendees');
+            const response = await fetch(`/api/event/${this.eventId}/attendees`);
             if (!response.ok) {
                 console.error('Failed to fetch attendees:', response.statusText);
                 return;
@@ -88,8 +213,17 @@ class Dashboard {
 
         tbody.innerHTML = waiting.map((attendee, index) => {
             const waitTime = this.calculateWaitTime(attendee.registeredAt);
-            const hasPhone = attendee.phone && attendee.phone.trim();
             const hasEmail = attendee.email && attendee.email.trim();
+
+            // Email icon if email exists, otherwise blank
+            const contactDisplay = hasEmail 
+                ? `<span class="contact-icon" title="${this.escapeHtml(attendee.email)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M22 6l-10 7L2 6"></path></svg></span>`
+                : '';
+
+            // Time since notification
+            const notifiedTimeDisplay = attendee.notifiedAt 
+                ? `<span class="notified-time">${this.calculateWaitTime(attendee.notifiedAt)} ago</span>`
+                : '';
 
             return `
                 <tr class="waitlist-row" data-id="${attendee.id}">
@@ -97,22 +231,14 @@ class Dashboard {
                     <td><span class="attendee-name">${this.escapeHtml(attendee.name)}</span></td>
                     <td><div class="group-size">${attendee.groupSize}</div></td>
                     <td><span class="wait-time">${waitTime}</span></td>
-                    <td>
-                        <div class="contact-icons">
-                            ${hasEmail ? `<div class="contact-icon" title="${this.escapeHtml(attendee.email)}" onclick="dashboard.copyToClipboard('${this.escapeHtml(attendee.email)}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M6 8l6 4 6-4"></path></svg></div>` : ''}
-                            ${hasPhone ? `<div class="contact-icon" title="${this.escapeHtml(attendee.phone)}" onclick="dashboard.copyToClipboard('${this.escapeHtml(attendee.phone)}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></div>` : ''}
-                        </div>
-                    </td>
+                    <td><div class="contact-cell">${contactDisplay}${notifiedTimeDisplay}</div></td>
                     <td>
                         <div style="display: flex; gap: 8px;">
-                            <button class="seat-btn" onclick="dashboard.seatAttendee('${attendee.id}', '${this.escapeHtml(attendee.name)}')">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                </svg>
-                                Seat
+                            <button class="notify-btn ${attendee.notifiedAt ? 'notified' : ''}" onclick="dashboard.notifyAttendee('${attendee.id}', '${this.escapeHtml(attendee.name)}', '${attendee.email || ''}')" ${attendee.notifiedAt ? 'disabled' : ''}>
+                                ${attendee.notifiedAt ? 'Notified' : 'Notify'}
                             </button>
-                            <button class="notify-btn ${attendee.emailNotifiedAt ? 'notified' : ''}" onclick="dashboard.notifyAttendee('${attendee.id}', '${this.escapeHtml(attendee.name)}', '${attendee.email || ''}')" ${attendee.emailNotifiedAt ? 'disabled' : ''}>
-                                ${attendee.emailNotifiedAt ? 'Notified' : 'Notify'}
+                            <button class="seat-btn" onclick="dashboard.seatAttendee('${attendee.id}', '${this.escapeHtml(attendee.name)}')">
+                                Seat
                             </button>
                         </div>
                     </td>
@@ -166,7 +292,7 @@ class Dashboard {
         btn.textContent = 'Seating...';
 
         try {
-            const response = await fetch(`/api/attendees/${attendeeId}`, {
+            const response = await fetch(`/api/event/${this.eventId}/attendees/${attendeeId}`, {
                 method: 'PATCH',
                 headers: {
                     'Content-Type': 'application/json'
@@ -187,27 +313,19 @@ class Dashboard {
             console.error('Error seating attendee:', error);
             alert('Failed to seat attendee. Please try again.');
             btn.disabled = false;
-            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg> Seat';
+            btn.textContent = 'Seat';
         }
     }
 
     async notifyAttendee(attendeeId, attendeeName, email) {
-        if (!email || email.trim() === '') {
-            alert(`${attendeeName} has no email address on file`);
-            return;
-        }
-
         const btn = event.target.closest('.notify-btn');
         if (!btn || btn.disabled) return;
-
-        const confirmed = confirm(`Send notification email to ${attendeeName}?`);
-        if (!confirmed) return;
 
         btn.disabled = true;
         btn.textContent = 'Sending...';
 
         try {
-            const response = await fetch(`/api/attendees/${attendeeId}/notify`, {
+            const response = await fetch(`/api/event/${this.eventId}/attendees/${attendeeId}/notify`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -216,16 +334,16 @@ class Dashboard {
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.message || 'Failed to send email');
+                throw new Error(error.message || 'Failed to notify');
             }
 
             // Reload data to update UI
             await this.loadData();
         } catch (error) {
             console.error('Error sending notification:', error);
-            alert(`Failed to send email: ${error.message}`);
+            alert(`Failed to notify: ${error.message}`);
             btn.disabled = false;
-            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.35-4.35"></path></svg> Notify';
+            btn.textContent = 'Notify';
         }
     }
 

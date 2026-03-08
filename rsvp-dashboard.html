@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSVP Dashboard - Reservation Management</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        .rsvp-dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header-left h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+
+        .header-left p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: #eab308;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #ca8a04;
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--text-secondary);
+        }
+
+        .btn-danger {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .btn-danger:hover {
+            background: #fecaca;
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .summary-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .summary-card-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .summary-card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .summary-card.sections .summary-card-value { color: #3b82f6; }
+        .summary-card.reservations .summary-card-value { color: #10b981; }
+        .summary-card.spots .summary-card-value { color: #f59e0b; }
+
+        .sections-panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .sections-list {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .section-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.2s;
+        }
+
+        .section-card:hover {
+            border-color: var(--text-secondary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .section-info h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .section-time {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .section-time svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .section-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .section-stats {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 16px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .capacity-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .capacity-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 1.25rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .capacity-btn:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--text-secondary);
+        }
+
+        .capacity-value {
+            font-size: 1rem;
+            font-weight: 600;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .section-teams {
+            border-top: 1px solid var(--border-color);
+            padding-top: 16px;
+            margin-top: 8px;
+        }
+
+        .teams-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .teams-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .team-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .team-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        .team-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .team-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .team-meta {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .team-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .icon-btn.email:hover {
+            background: #dbeafe;
+            color: #2563eb;
+            border-color: #93c5fd;
+        }
+
+        .icon-btn.delete:hover {
+            background: #fee2e2;
+            color: #dc2626;
+            border-color: #fca5a5;
+        }
+
+        .icon-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .empty-state {
+            padding: 48px 24px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .empty-state p {
+            margin-bottom: 16px;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 450px;
+            margin: 20px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            transform: scale(0.95);
+            transition: transform 0.2s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #eab308;
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.1);
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .no-teams {
+            text-align: center;
+            padding: 16px;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="rsvp-dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <h1 id="eventName">Loading...</h1>
+                <p id="eventLocation">Loading...</p>
+            </div>
+            <div class="header-actions">
+                <a href="#" id="reservationLink" class="btn btn-secondary" target="_blank">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                        <polyline points="15 3 21 3 21 9"></polyline>
+                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                    </svg>
+                    Public Reservation
+                </a>
+                <a href="#" id="emailSettingsLink" class="btn btn-secondary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                        <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                    Email Settings
+                </a>
+                <button class="btn btn-primary" id="broadcastBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                    Broadcast Email
+                </button>
+                <button class="btn btn-secondary" id="logoutBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Summary Cards -->
+        <div class="summary-cards">
+            <div class="summary-card sections">
+                <div class="summary-card-label">Total Sections</div>
+                <div class="summary-card-value" id="totalSections">0</div>
+            </div>
+            <div class="summary-card reservations">
+                <div class="summary-card-label">Total Reservations</div>
+                <div class="summary-card-value" id="totalReservations">0</div>
+            </div>
+            <div class="summary-card spots">
+                <div class="summary-card-label">Available Spots</div>
+                <div class="summary-card-value" id="availableSpots">0</div>
+            </div>
+        </div>
+
+        <!-- Sections Panel -->
+        <div class="sections-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Sections</h2>
+                <button class="btn btn-primary" id="addSectionBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Section
+                </button>
+            </div>
+            <div class="sections-list" id="sectionsList">
+                <div class="empty-state">
+                    <p>No sections created yet</p>
+                    <button class="btn btn-primary" id="addFirstSectionBtn">Create Your First Section</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Section Modal -->
+    <div class="modal-overlay" id="addSectionModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Add New Section</h2>
+            </div>
+            <div class="modal-body">
+                <form id="addSectionForm">
+                    <div class="form-group">
+                        <label for="sectionName">Section Name</label>
+                        <input type="text" id="sectionName" placeholder="e.g., 6:00 PM Seating" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="sectionTime">Start Time</label>
+                        <input type="time" id="sectionTime" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="sectionCapacity">Max Capacity</label>
+                        <input type="number" id="sectionCapacity" min="1" value="10" required />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelAddSection">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="submitAddSection">Add Section</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Broadcast Email Modal -->
+    <div class="modal-overlay" id="broadcastModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Broadcast Email</h2>
+            </div>
+            <div class="modal-body">
+                <form id="broadcastForm">
+                    <div class="form-group">
+                        <label for="broadcastSubject">Subject</label>
+                        <input type="text" id="broadcastSubject" placeholder="Email subject" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="broadcastMessage">Message</label>
+                        <textarea id="broadcastMessage" rows="6" placeholder="Your announcement message..." required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelBroadcast">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="submitBroadcast">Send to All</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Individual Email Modal -->
+    <div class="modal-overlay" id="individualEmailModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Send Email</h2>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 16px; color: var(--text-secondary);">Sending to: <strong id="emailRecipientName"></strong></p>
+                <form id="individualEmailForm">
+                    <div class="form-group">
+                        <label for="individualSubject">Subject</label>
+                        <input type="text" id="individualSubject" placeholder="Email subject" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="individualMessage">Message</label>
+                        <textarea id="individualMessage" rows="6" placeholder="Your message..." required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelIndividualEmail">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="submitIndividualEmail">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const eventId = window.location.pathname.split('/')[2];
+        let sectionsData = [];
+        let currentEmailTeam = null;
+
+        // DOM Elements
+        const eventNameEl = document.getElementById('eventName');
+        const eventLocationEl = document.getElementById('eventLocation');
+        const sectionsListEl = document.getElementById('sectionsList');
+        const totalSectionsEl = document.getElementById('totalSections');
+        const totalReservationsEl = document.getElementById('totalReservations');
+        const availableSpotsEl = document.getElementById('availableSpots');
+
+        // Modals
+        const addSectionModal = document.getElementById('addSectionModal');
+        const broadcastModal = document.getElementById('broadcastModal');
+        const individualEmailModal = document.getElementById('individualEmailModal');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            loadEventInfo();
+            loadSections();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            // Links
+            document.getElementById('reservationLink').href = `/event/${eventId}/rsvp`;
+            document.getElementById('emailSettingsLink').href = `/event/${eventId}/email-settings`;
+
+            // Add Section
+            document.getElementById('addSectionBtn').addEventListener('click', () => showModal(addSectionModal));
+            document.getElementById('addFirstSectionBtn')?.addEventListener('click', () => showModal(addSectionModal));
+            document.getElementById('cancelAddSection').addEventListener('click', () => hideModal(addSectionModal));
+            document.getElementById('submitAddSection').addEventListener('click', handleAddSection);
+
+            // Broadcast
+            document.getElementById('broadcastBtn').addEventListener('click', () => showModal(broadcastModal));
+            document.getElementById('cancelBroadcast').addEventListener('click', () => hideModal(broadcastModal));
+            document.getElementById('submitBroadcast').addEventListener('click', handleBroadcast);
+
+            // Individual Email
+            document.getElementById('cancelIndividualEmail').addEventListener('click', () => hideModal(individualEmailModal));
+            document.getElementById('submitIndividualEmail').addEventListener('click', handleIndividualEmail);
+
+            // Logout
+            document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+            // Close modals on overlay click
+            [addSectionModal, broadcastModal, individualEmailModal].forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) hideModal(modal);
+                });
+            });
+        }
+
+        function showModal(modal) {
+            modal.classList.add('active');
+        }
+
+        function hideModal(modal) {
+            modal.classList.remove('active');
+        }
+
+        async function checkAuth() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/auth-status`);
+                const data = await response.json();
+                if (!data.authenticated) {
+                    window.location.href = `/event/${eventId}/login`;
+                }
+            } catch (error) {
+                console.error('Auth check failed:', error);
+            }
+        }
+
+        async function loadEventInfo() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/info`);
+                const data = await response.json();
+                eventNameEl.textContent = data.eventName;
+                eventLocationEl.textContent = data.location;
+                document.title = `${data.eventName} - RSVP Dashboard`;
+            } catch (error) {
+                console.error('Failed to load event info:', error);
+            }
+        }
+
+        async function loadSections() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/sections`);
+                if (!response.ok) throw new Error('Failed to load sections');
+                sectionsData = await response.json();
+                renderSections();
+                updateSummary();
+            } catch (error) {
+                console.error('Failed to load sections:', error);
+            }
+        }
+
+        function updateSummary() {
+            const totalSections = sectionsData.length;
+            const totalGuests = sectionsData.reduce((sum, s) => sum + (s.reservations || []).reduce((gs, r) => gs + (r.groupSize || 1), 0), 0);
+            const totalCapacity = sectionsData.reduce((sum, s) => sum + s.capacity, 0);
+            const availableSpots = totalCapacity - totalGuests;
+
+            totalSectionsEl.textContent = totalSections;
+            totalReservationsEl.textContent = totalGuests;
+            availableSpotsEl.textContent = availableSpots;
+        }
+
+        function renderSections() {
+            if (sectionsData.length === 0) {
+                sectionsListEl.innerHTML = `
+                    <div class="empty-state">
+                        <p>No sections created yet</p>
+                        <button class="btn btn-primary" onclick="showModal(addSectionModal)">Create Your First Section</button>
+                    </div>
+                `;
+                return;
+            }
+
+            sectionsListEl.innerHTML = sectionsData.map(section => `
+                <div class="section-card" data-section-id="${section.id}">
+                    <div class="section-header">
+                        <div class="section-info">
+                            <h3>${escapeHtml(section.name)}</h3>
+                            <div class="section-time">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                ${formatTime(section.startTime)}
+                            </div>
+                        </div>
+                        <div class="section-actions">
+                            <button class="icon-btn delete" onclick="deleteSection('${section.id}')" title="Delete Section">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="section-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Guests</span>
+                            <span class="stat-value">${(section.reservations || []).reduce((sum, r) => sum + (r.groupSize || 1), 0)}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Capacity</span>
+                            <div class="capacity-control">
+                                <button class="capacity-btn" onclick="adjustCapacity('${section.id}', -1)">−</button>
+                                <span class="capacity-value">${section.capacity}</span>
+                                <button class="capacity-btn" onclick="adjustCapacity('${section.id}', 1)">+</button>
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Available</span>
+                            <span class="stat-value">${Math.max(0, section.capacity - (section.reservations || []).reduce((sum, r) => sum + (r.groupSize || 1), 0))}</span>
+                        </div>
+                    </div>
+                    <div class="section-teams">
+                        <div class="teams-header">
+                            <span class="teams-title">Teams</span>
+                        </div>
+                        ${renderTeams(section)}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderTeams(section) {
+            if (!section.reservations || section.reservations.length === 0) {
+                return '<div class="no-teams">No reservations yet</div>';
+            }
+
+            return `
+                <div class="team-list">
+                    ${section.reservations.map(team => `
+                        <div class="team-item" data-team-id="${team.id}">
+                            <div class="team-info">
+                                <span class="team-name">${escapeHtml(team.name)}</span>
+                                <span class="team-meta">Group of ${team.groupSize} • ${team.email || 'No email'}</span>
+                            </div>
+                            <div class="team-actions">
+                                ${team.email ? `
+                                    <button class="icon-btn email" onclick="showIndividualEmail('${team.id}', '${escapeHtml(team.name)}', '${escapeHtml(team.email)}')" title="Send Email">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                            <polyline points="22,6 12,13 2,6"></polyline>
+                                        </svg>
+                                    </button>
+                                ` : ''}
+                                <button class="icon-btn delete" onclick="removeReservation('${section.id}', '${team.id}')" title="Remove">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            const [hours, minutes] = timeStr.split(':');
+            const h = parseInt(hours);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const h12 = h % 12 || 12;
+            return `${h12}:${minutes} ${ampm}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function handleAddSection(e) {
+            e.preventDefault();
+            const name = document.getElementById('sectionName').value.trim();
+            const startTime = document.getElementById('sectionTime').value;
+            const capacity = parseInt(document.getElementById('sectionCapacity').value);
+
+            if (!name || !startTime || !capacity) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/sections`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, startTime, capacity })
+                });
+
+                if (!response.ok) throw new Error('Failed to add section');
+
+                hideModal(addSectionModal);
+                document.getElementById('addSectionForm').reset();
+                loadSections();
+            } catch (error) {
+                console.error('Failed to add section:', error);
+                alert('Failed to add section');
+            }
+        }
+
+        async function deleteSection(sectionId) {
+            if (!confirm('Are you sure you want to delete this section? All reservations will be removed.')) return;
+
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/sections/${sectionId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Failed to delete section');
+                loadSections();
+            } catch (error) {
+                console.error('Failed to delete section:', error);
+                alert('Failed to delete section');
+            }
+        }
+
+        async function adjustCapacity(sectionId, delta) {
+            const section = sectionsData.find(s => s.id === sectionId);
+            if (!section) return;
+
+            const newCapacity = section.capacity + delta;
+            if (newCapacity < 1) return;
+            if (newCapacity < (section.reservations?.length || 0)) {
+                alert('Cannot reduce capacity below current reservations');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/sections/${sectionId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ capacity: newCapacity })
+                });
+
+                if (!response.ok) throw new Error('Failed to update capacity');
+                loadSections();
+            } catch (error) {
+                console.error('Failed to update capacity:', error);
+            }
+        }
+
+        async function removeReservation(sectionId, teamId) {
+            if (!confirm('Are you sure you want to remove this reservation?')) return;
+
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/sections/${sectionId}/reservations/${teamId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Failed to remove reservation');
+                loadSections();
+            } catch (error) {
+                console.error('Failed to remove reservation:', error);
+                alert('Failed to remove reservation');
+            }
+        }
+
+        function showIndividualEmail(teamId, teamName, teamEmail) {
+            currentEmailTeam = { id: teamId, name: teamName, email: teamEmail };
+            document.getElementById('emailRecipientName').textContent = `${teamName} (${teamEmail})`;
+            showModal(individualEmailModal);
+        }
+
+        async function handleIndividualEmail(e) {
+            e.preventDefault();
+            if (!currentEmailTeam) return;
+
+            const subject = document.getElementById('individualSubject').value.trim();
+            const message = document.getElementById('individualMessage').value.trim();
+
+            if (!subject || !message) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/email/individual`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        teamId: currentEmailTeam.id,
+                        email: currentEmailTeam.email,
+                        subject,
+                        message
+                    })
+                });
+
+                if (!response.ok) throw new Error('Failed to send email');
+
+                hideModal(individualEmailModal);
+                document.getElementById('individualEmailForm').reset();
+                alert('Email sent successfully');
+            } catch (error) {
+                console.error('Failed to send email:', error);
+                alert('Failed to send email');
+            }
+        }
+
+        async function handleBroadcast(e) {
+            e.preventDefault();
+
+            const subject = document.getElementById('broadcastSubject').value.trim();
+            const message = document.getElementById('broadcastMessage').value.trim();
+
+            if (!subject || !message) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/email/broadcast`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ subject, message })
+                });
+
+                if (!response.ok) throw new Error('Failed to send broadcast');
+
+                hideModal(broadcastModal);
+                document.getElementById('broadcastForm').reset();
+                const data = await response.json();
+                alert(`Broadcast sent to ${data.sentCount} recipients`);
+            } catch (error) {
+                console.error('Failed to send broadcast:', error);
+                alert('Failed to send broadcast');
+            }
+        }
+
+        async function handleLogout() {
+            try {
+                await fetch(`/api/event/${eventId}/logout`, { method: 'POST' });
+                window.location.href = `/event/${eventId}/login`;
+            } catch (error) {
+                console.error('Logout failed:', error);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Waiting List Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #ffffff;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            color: #1e293b;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: #64748b;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 24px;
+            color: #1e293b;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1e293b;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #eab308;
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background: #eab308;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #ca8a04;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: #1e293b;
+            border: 2px solid #e2e8f0;
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            border-color: #64748b;
+            background: #fafafa;
+        }
+
+        .divider {
+            text-align: center;
+            margin: 32px 0;
+            color: #64748b;
+            position: relative;
+        }
+
+        .divider::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 100%;
+            height: 1px;
+            background: #e2e8f0;
+            z-index: 0;
+        }
+
+        .divider span {
+            background: #ffffff;
+            padding: 0 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .event-list {
+            margin-top: 24px;
+        }
+
+        .event-item {
+            padding: 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .event-item:hover {
+            border-color: #eab308;
+            background: rgba(234, 179, 8, 0.05);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .event-info h3 {
+            font-size: 1.125rem;
+            margin-bottom: 4px;
+        }
+
+        .event-info p {
+            font-size: 0.875rem;
+            color: #64748b;
+        }
+
+        .event-id {
+            font-size: 0.875rem;
+            color: #64748b;
+            background: #fafafa;
+            padding: 4px 12px;
+            border-radius: 6px;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.875rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 32px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎫 Event Waiting List</h1>
+            <p class="subtitle">Manage your event seating and waiting lists</p>
+        </div>
+
+        <div class="card">
+            <h2>Access an Event</h2>
+            <div id="accessError"></div>
+            <form id="accessEventForm">
+                <div class="input-group">
+                    <label for="accessEventId">Event ID</label>
+                    <input 
+                        type="text" 
+                        id="accessEventId" 
+                        placeholder="Enter your event ID"
+                        required
+                    />
+                </div>
+                <button type="submit" class="btn btn-primary">Continue</button>
+            </form>
+
+            <div class="divider">
+                <span>or</span>
+            </div>
+
+            <button onclick="window.location.href='/create-event'" class="btn btn-secondary">
+                Create New Event
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>Recent Events</h2>
+            <div id="eventList" class="event-list">
+                <div class="empty-state">Loading events...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Load events
+        async function loadEvents() {
+            try {
+                const response = await fetch('/api/events');
+                const events = await response.json();
+                
+                const eventList = document.getElementById('eventList');
+                
+                if (events.length === 0) {
+                    eventList.innerHTML = '<div class="empty-state">No events yet. Create your first event!</div>';
+                    return;
+                }
+                
+                eventList.innerHTML = events
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                    .slice(0, 5) // Show only 5 most recent
+                    .map(event => `
+                        <div class="event-item" onclick="selectEvent('${event.eventId}')">
+                            <div class="event-info">
+                                <h3>${event.eventName}</h3>
+                                <p>${event.location}</p>
+                            </div>
+                            <div class="event-id">${event.eventId}</div>
+                        </div>
+                    `)
+                    .join('');
+            } catch (error) {
+                console.error('Error loading events:', error);
+                document.getElementById('eventList').innerHTML = 
+                    '<div class="empty-state">Failed to load events</div>';
+            }
+        }
+
+        function selectEvent(eventId) {
+            document.getElementById('accessEventId').value = eventId;
+            document.getElementById('accessEventForm').dispatchEvent(new Event('submit'));
+        }
+
+        // Handle access event
+        document.getElementById('accessEventForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const eventId = document.getElementById('accessEventId').value.trim();
+            const errorDiv = document.getElementById('accessError');
+            
+            if (!eventId) {
+                errorDiv.innerHTML = '<div class="error-message">Please enter an Event ID</div>';
+                return;
+            }
+            
+            // First check if event exists
+            try {
+                const response = await fetch(`/api/event/${eventId}/info`);
+                
+                if (!response.ok) {
+                    errorDiv.innerHTML = '<div class="error-message">Event not found. Please check the Event ID.</div>';
+                    return;
+                }
+                
+                // Event exists, redirect to login page
+                window.location.href = `/event/${eventId}/login`;
+            } catch (error) {
+                errorDiv.innerHTML = '<div class="error-message">Failed to access event. Please try again.</div>';
+            }
+        });
+
+        // Load events on page load
+        loadEvents();
+    </script>
+</body>
+</html>

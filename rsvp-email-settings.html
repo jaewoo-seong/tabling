@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Email Settings - RSVP Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #fafafa;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --color-primary: #eab308;
+            --color-success: #10b981;
+            --color-danger: #dc2626;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header-left h1 {
+            font-size: 2rem;
+            margin-bottom: 4px;
+        }
+
+        .header-left p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .back-link:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--text-secondary);
+        }
+
+        .back-link svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 4px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 24px;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            border: none;
+            background: none;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+
+        .card-header h2 {
+            font-size: 1.25rem;
+            margin-bottom: 4px;
+        }
+
+        .card-header p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.1);
+        }
+
+        .form-group textarea {
+            min-height: 200px;
+            resize: vertical;
+            font-family: 'SFMono-Regular', Menlo, Monaco, 'Courier New', monospace;
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+
+        .help-text {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        .variables-list {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .variables-header {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .variable-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin: 4px;
+            font-size: 0.75rem;
+            background: var(--bg-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .variable-item:hover {
+            border-color: var(--color-primary);
+            background: rgba(234, 179, 8, 0.05);
+        }
+
+        .variable-item code {
+            font-family: 'SFMono-Regular', Menlo, Monaco, 'Courier New', monospace;
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--color-primary);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #ca8a04;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        .success-message {
+            background: #dcfce7;
+            color: #166534;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.875rem;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: var(--color-danger);
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.875rem;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-left">
+                <h1>Email Settings</h1>
+                <p id="eventName">Loading...</p>
+            </div>
+            <a href="#" class="back-link" id="backLink">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Back to Dashboard
+            </a>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="booking">Booking Confirmation</button>
+            <button class="tab" data-tab="cancellation">Cancellation</button>
+            <button class="tab" data-tab="reminder">Reminder</button>
+            <button class="tab" data-tab="broadcast">Broadcast</button>
+            <button class="tab" data-tab="individual">Individual</button>
+        </div>
+
+        <!-- Booking Confirmation Template -->
+        <div class="tab-content active" id="booking-content">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Booking Confirmation Email</h2>
+                        <p>Sent automatically when a reservation is made</p>
+                    </div>
+                </div>
+                
+                <div class="success-message" id="booking-success">Template saved successfully!</div>
+                <div class="error-message" id="booking-error"></div>
+
+                <div class="variables-list">
+                    <div class="variables-header">Available Variables (click to copy)</div>
+                    <span class="variable-item" onclick="copyVariable('{{guest_name}}')"><code>{{guest_name}}</code> Guest's name</span>
+                    <span class="variable-item" onclick="copyVariable('{{group_size}}')"><code>{{group_size}}</code> Group size</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_name}}')"><code>{{section_name}}</code> Section name</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_time}}')"><code>{{section_time}}</code> Start time</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_name}}')"><code>{{event_name}}</code> Event name</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_location}}')"><code>{{event_location}}</code> Location</span>
+                    <span class="variable-item" onclick="copyVariable('{{confirmation_code}}')"><code>{{confirmation_code}}</code> Confirmation code</span>
+                    <span class="variable-item" onclick="copyVariable('{{cancel_link}}')"><code>{{cancel_link}}</code> Cancellation link</span>
+                </div>
+
+                <form id="booking-form">
+                    <div class="form-group">
+                        <label for="booking-subject">Subject</label>
+                        <input type="text" id="booking-subject" placeholder="Email subject line" />
+                    </div>
+                    <div class="form-group">
+                        <label for="booking-body">Message Body</label>
+                        <textarea id="booking-body" placeholder="Email content..."></textarea>
+                        <p class="help-text">Use the variables above to personalize the email content.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetTemplate('booking')">Reset to Default</button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            Save Template
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Cancellation Template -->
+        <div class="tab-content" id="cancellation-content">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Cancellation Confirmation Email</h2>
+                        <p>Sent when a guest cancels their reservation</p>
+                    </div>
+                </div>
+                
+                <div class="success-message" id="cancellation-success">Template saved successfully!</div>
+                <div class="error-message" id="cancellation-error"></div>
+
+                <div class="variables-list">
+                    <div class="variables-header">Available Variables (click to copy)</div>
+                    <span class="variable-item" onclick="copyVariable('{{guest_name}}')"><code>{{guest_name}}</code> Guest's name</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_name}}')"><code>{{section_name}}</code> Section name</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_time}}')"><code>{{section_time}}</code> Start time</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_name}}')"><code>{{event_name}}</code> Event name</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_location}}')"><code>{{event_location}}</code> Location</span>
+                    <span class="variable-item" onclick="copyVariable('{{reservation_link}}')"><code>{{reservation_link}}</code> New reservation link</span>
+                </div>
+
+                <form id="cancellation-form">
+                    <div class="form-group">
+                        <label for="cancellation-subject">Subject</label>
+                        <input type="text" id="cancellation-subject" placeholder="Email subject line" />
+                    </div>
+                    <div class="form-group">
+                        <label for="cancellation-body">Message Body</label>
+                        <textarea id="cancellation-body" placeholder="Email content..."></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetTemplate('cancellation')">Reset to Default</button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            Save Template
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Reminder Template -->
+        <div class="tab-content" id="reminder-content">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Reminder Email</h2>
+                        <p>Sent automatically before the reservation time</p>
+                    </div>
+                </div>
+                
+                <div class="success-message" id="reminder-success">Template saved successfully!</div>
+                <div class="error-message" id="reminder-error"></div>
+
+                <div class="form-group" style="margin-bottom: 24px;">
+                    <label for="reminder-minutes">Send reminder</label>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <input type="number" id="reminder-minutes" min="5" max="1440" value="30" style="width: 100px;" />
+                        <span style="color: var(--text-secondary);">minutes before the reservation</span>
+                    </div>
+                    <p class="help-text">Common values: 30 (30 min), 60 (1 hour), 1440 (1 day)</p>
+                </div>
+
+                <div class="variables-list">
+                    <div class="variables-header">Available Variables (click to copy)</div>
+                    <span class="variable-item" onclick="copyVariable('{{guest_name}}')"><code>{{guest_name}}</code> Guest's name</span>
+                    <span class="variable-item" onclick="copyVariable('{{group_size}}')"><code>{{group_size}}</code> Group size</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_name}}')"><code>{{section_name}}</code> Section name</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_time}}')"><code>{{section_time}}</code> Start time</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_name}}')"><code>{{event_name}}</code> Event name</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_location}}')"><code>{{event_location}}</code> Location</span>
+                    <span class="variable-item" onclick="copyVariable('{{minutes_until}}')"><code>{{minutes_until}}</code> Minutes until start</span>
+                </div>
+
+                <form id="reminder-form">
+                    <div class="form-group">
+                        <label for="reminder-subject">Subject</label>
+                        <input type="text" id="reminder-subject" placeholder="Email subject line" />
+                    </div>
+                    <div class="form-group">
+                        <label for="reminder-body">Message Body</label>
+                        <textarea id="reminder-body" placeholder="Email content..."></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetTemplate('reminder')">Reset to Default</button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            Save Template
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Broadcast Template -->
+        <div class="tab-content" id="broadcast-content">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Broadcast Announcement Template</h2>
+                        <p>Used when sending announcements to all registered guests</p>
+                    </div>
+                </div>
+                
+                <div class="success-message" id="broadcast-success">Template saved successfully!</div>
+                <div class="error-message" id="broadcast-error"></div>
+
+                <div class="variables-list">
+                    <div class="variables-header">Available Variables (click to copy)</div>
+                    <span class="variable-item" onclick="copyVariable('{{guest_name}}')"><code>{{guest_name}}</code> Guest's name</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_name}}')"><code>{{event_name}}</code> Event name</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_location}}')"><code>{{event_location}}</code> Location</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_name}}')"><code>{{section_name}}</code> Their section</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_time}}')"><code>{{section_time}}</code> Their time</span>
+                </div>
+
+                <form id="broadcast-form">
+                    <div class="form-group">
+                        <label for="broadcast-subject">Default Subject</label>
+                        <input type="text" id="broadcast-subject" placeholder="Email subject line" />
+                    </div>
+                    <div class="form-group">
+                        <label for="broadcast-body">Default Message Body</label>
+                        <textarea id="broadcast-body" placeholder="Email content..."></textarea>
+                        <p class="help-text">This is a template. You can customize the message when sending.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetTemplate('broadcast')">Reset to Default</button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            Save Template
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Individual Template -->
+        <div class="tab-content" id="individual-content">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>Individual Notification Template</h2>
+                        <p>Used when sending a message to a specific guest</p>
+                    </div>
+                </div>
+                
+                <div class="success-message" id="individual-success">Template saved successfully!</div>
+                <div class="error-message" id="individual-error"></div>
+
+                <div class="variables-list">
+                    <div class="variables-header">Available Variables (click to copy)</div>
+                    <span class="variable-item" onclick="copyVariable('{{guest_name}}')"><code>{{guest_name}}</code> Guest's name</span>
+                    <span class="variable-item" onclick="copyVariable('{{group_size}}')"><code>{{group_size}}</code> Group size</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_name}}')"><code>{{event_name}}</code> Event name</span>
+                    <span class="variable-item" onclick="copyVariable('{{event_location}}')"><code>{{event_location}}</code> Location</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_name}}')"><code>{{section_name}}</code> Their section</span>
+                    <span class="variable-item" onclick="copyVariable('{{section_time}}')"><code>{{section_time}}</code> Their time</span>
+                </div>
+
+                <form id="individual-form">
+                    <div class="form-group">
+                        <label for="individual-subject">Default Subject</label>
+                        <input type="text" id="individual-subject" placeholder="Email subject line" />
+                    </div>
+                    <div class="form-group">
+                        <label for="individual-body">Default Message Body</label>
+                        <textarea id="individual-body" placeholder="Email content..."></textarea>
+                        <p class="help-text">This is a template. You can customize the message when sending.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="resetTemplate('individual')">Reset to Default</button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            Save Template
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const eventId = window.location.pathname.split('/')[2];
+        
+        const defaultTemplates = {
+            booking: {
+                subject: 'Reservation Confirmed - {{event_name}}',
+                body: `Hello {{guest_name}},
+
+Your reservation has been confirmed!
+
+Event: {{event_name}}
+Location: {{event_location}}
+Section: {{section_name}}
+Time: {{section_time}}
+Group Size: {{group_size}}
+Confirmation Code: {{confirmation_code}}
+
+Please save this confirmation code in case you need to modify or cancel your reservation.
+
+If you need to cancel, visit: {{cancel_link}}
+
+We look forward to seeing you!
+
+Best regards,
+The {{event_name}} Team`
+            },
+            cancellation: {
+                subject: 'Reservation Cancelled - {{event_name}}',
+                body: `Hello {{guest_name}},
+
+Your reservation has been successfully cancelled.
+
+Event: {{event_name}}
+Section: {{section_name}}
+Time: {{section_time}}
+
+If you'd like to make a new reservation, visit: {{reservation_link}}
+
+Thank you,
+The {{event_name}} Team`
+            },
+            broadcast: {
+                subject: 'Important Update - {{event_name}}',
+                body: `Hello {{guest_name}},
+
+We have an important update regarding {{event_name}}.
+
+Your current reservation:
+Section: {{section_name}}
+Time: {{section_time}}
+
+[Your announcement message here]
+
+Thank you,
+The {{event_name}} Team`
+            },
+            individual: {
+                subject: 'Message from {{event_name}}',
+                body: `Hello {{guest_name}},
+
+We wanted to reach out regarding your reservation at {{event_name}}.
+
+Your reservation details:
+Section: {{section_name}}
+Time: {{section_time}}
+Group Size: {{group_size}}
+
+[Your message here]
+
+Best regards,
+The {{event_name}} Team`
+            },
+            reminder: {
+                subject: 'Reminder: {{event_name}} starts in {{minutes_until}} minutes',
+                body: `Hello {{guest_name}},
+
+This is a friendly reminder that your reservation is coming up!
+
+Event: {{event_name}}
+Location: {{event_location}}
+Section: {{section_name}}
+Time: {{section_time}}
+Group Size: {{group_size}}
+
+We look forward to seeing you soon!
+
+Best regards,
+The {{event_name}} Team`,
+                minutesBefore: 30
+            }
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            loadEventInfo();
+            loadTemplates();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('backLink').href = `/event/${eventId}/rsvp/dashboard`;
+
+            // Tab switching
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    tab.classList.add('active');
+                    document.getElementById(`${tab.dataset.tab}-content`).classList.add('active');
+                });
+            });
+
+            // Form submissions
+            ['booking', 'cancellation', 'reminder', 'broadcast', 'individual'].forEach(type => {
+                document.getElementById(`${type}-form`).addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    saveTemplate(type);
+                });
+            });
+        }
+
+        async function checkAuth() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/auth-status`);
+                const data = await response.json();
+                if (!data.authenticated) {
+                    window.location.href = `/event/${eventId}/login`;
+                }
+            } catch (error) {
+                console.error('Auth check failed:', error);
+            }
+        }
+
+        async function loadEventInfo() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/info`);
+                const data = await response.json();
+                document.getElementById('eventName').textContent = data.eventName;
+                document.title = `Email Settings - ${data.eventName}`;
+            } catch (error) {
+                console.error('Failed to load event info:', error);
+            }
+        }
+
+        async function loadTemplates() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/email-templates`);
+                if (response.ok) {
+                    const templates = await response.json();
+                    
+                    ['booking', 'cancellation', 'reminder', 'broadcast', 'individual'].forEach(type => {
+                        const template = templates[type] || defaultTemplates[type];
+                        document.getElementById(`${type}-subject`).value = template.subject || '';
+                        document.getElementById(`${type}-body`).value = template.body || '';
+                        if (type === 'reminder') {
+                            document.getElementById('reminder-minutes').value = template.minutesBefore || 30;
+                        }
+                    });
+                } else {
+                    // Use defaults
+                    ['booking', 'cancellation', 'reminder', 'broadcast', 'individual'].forEach(type => {
+                        document.getElementById(`${type}-subject`).value = defaultTemplates[type].subject;
+                        document.getElementById(`${type}-body`).value = defaultTemplates[type].body;
+                        if (type === 'reminder') {
+                            document.getElementById('reminder-minutes').value = defaultTemplates[type].minutesBefore;
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load templates:', error);
+                // Use defaults on error
+                ['booking', 'cancellation', 'reminder', 'broadcast', 'individual'].forEach(type => {
+                    document.getElementById(`${type}-subject`).value = defaultTemplates[type].subject;
+                    document.getElementById(`${type}-body`).value = defaultTemplates[type].body;
+                    if (type === 'reminder') {
+                        document.getElementById('reminder-minutes').value = defaultTemplates[type].minutesBefore;
+                    }
+                });
+            }
+        }
+
+        async function saveTemplate(type) {
+            const subject = document.getElementById(`${type}-subject`).value;
+            const body = document.getElementById(`${type}-body`).value;
+            const payload = { subject, body };
+            
+            if (type === 'reminder') {
+                payload.minutesBefore = parseInt(document.getElementById('reminder-minutes').value) || 30;
+            }
+
+            hideMessages(type);
+
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/email-templates/${type}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error('Failed to save template');
+
+                showSuccess(type);
+            } catch (error) {
+                console.error('Failed to save template:', error);
+                showError(type, 'Failed to save template. Please try again.');
+            }
+        }
+
+        function resetTemplate(type) {
+            if (!confirm('Reset this template to the default? Your customizations will be lost.')) return;
+            
+            document.getElementById(`${type}-subject`).value = defaultTemplates[type].subject;
+            document.getElementById(`${type}-body`).value = defaultTemplates[type].body;
+            if (type === 'reminder') {
+                document.getElementById('reminder-minutes').value = defaultTemplates[type].minutesBefore;
+            }
+        }
+
+        function copyVariable(variable) {
+            navigator.clipboard.writeText(variable).then(() => {
+                // Could show a toast notification here
+            });
+        }
+
+        function showSuccess(type) {
+            const el = document.getElementById(`${type}-success`);
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function showError(type, message) {
+            const el = document.getElementById(`${type}-error`);
+            el.textContent = message;
+            el.classList.add('show');
+        }
+
+        function hideMessages(type) {
+            document.getElementById(`${type}-success`).classList.remove('show');
+            document.getElementById(`${type}-error`).classList.remove('show');
+        }
+    </script>
+</body>
+</html>

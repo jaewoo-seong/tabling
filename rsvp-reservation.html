@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Make a Reservation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #fafafa;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --color-primary: #eab308;
+            --color-success: #10b981;
+            --color-danger: #dc2626;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .location {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .sections-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .section-card {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .section-card:hover:not(.full) {
+            border-color: var(--color-primary);
+            box-shadow: 0 4px 12px rgba(234, 179, 8, 0.15);
+        }
+
+        .section-card.selected {
+            border-color: var(--color-primary);
+            background: rgba(234, 179, 8, 0.05);
+        }
+
+        .section-card.full {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .section-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .section-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-available {
+            background: rgba(16, 185, 129, 0.15);
+            color: #059669;
+        }
+
+        .badge-full {
+            background: rgba(220, 38, 38, 0.15);
+            color: #dc2626;
+        }
+
+        .section-details {
+            display: flex;
+            gap: 24px;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .detail-item svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Reservation Form */
+        .reservation-form {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            display: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .reservation-form.active {
+            display: block;
+        }
+
+        .form-header {
+            margin-bottom: 20px;
+        }
+
+        .form-header h2 {
+            font-size: 1.25rem;
+            margin-bottom: 4px;
+        }
+
+        .form-header p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.1);
+        }
+
+        .group-size-selector {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .group-size-btn {
+            width: 44px;
+            height: 44px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .group-size-btn:hover {
+            border-color: var(--color-primary);
+            color: var(--text-primary);
+        }
+
+        .group-size-btn.selected {
+            border-color: var(--color-primary);
+            background: var(--color-primary);
+            color: #fff;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--color-primary);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #ca8a04;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+        }
+
+        /* Success Message */
+        .success-container {
+            text-align: center;
+            display: none;
+        }
+
+        .success-container.active {
+            display: block;
+        }
+
+        .success-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(16, 185, 129, 0.15);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+        }
+
+        .success-icon svg {
+            width: 40px;
+            height: 40px;
+            color: var(--color-success);
+        }
+
+        .success-title {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+        }
+
+        .success-message {
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .success-details {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .success-details .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .success-details .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            color: var(--text-secondary);
+        }
+
+        .detail-value {
+            font-weight: 600;
+        }
+
+        .cancel-link {
+            color: var(--color-danger);
+            text-decoration: none;
+            font-size: 0.875rem;
+        }
+
+        .cancel-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Loading & Error States */
+        .loading {
+            text-align: center;
+            padding: 48px;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--color-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: var(--color-danger);
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.875rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 id="eventName">Loading...</h1>
+            <p class="location" id="eventLocation"></p>
+        </header>
+
+        <!-- Main Content -->
+        <div id="mainContent">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Loading available times...</p>
+            </div>
+        </div>
+
+        <!-- Sections List -->
+        <div id="sectionsContainer" style="display: none;">
+            <h2 style="font-size: 1rem; color: var(--text-secondary); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px;">Select a Time</h2>
+            <div class="sections-list" id="sectionsList"></div>
+            
+            <div id="errorArea"></div>
+            
+            <div class="reservation-form" id="reservationForm">
+                <div class="form-header">
+                    <h2>Your Information</h2>
+                    <p>Fill in your details to complete the reservation</p>
+                </div>
+                <form id="bookingForm">
+                    <div class="form-group">
+                        <label for="name">Name *</label>
+                        <input type="text" id="name" placeholder="Enter your name" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Group Size *</label>
+                        <div class="group-size-selector" id="groupSizeSelector">
+                            <!-- Generated by JS -->
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" placeholder="your@email.com" required />
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">Reserve</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div class="success-container" id="successContainer">
+            <div class="success-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <h2 class="success-title">Reservation Confirmed!</h2>
+            <p class="success-message">
+                Your reservation has been confirmed. A confirmation email has been sent to your email address.
+            </p>
+            <div class="success-details" id="successDetails">
+                <!-- Filled by JS -->
+            </div>
+            <a href="#" class="cancel-link" id="cancelReservationLink">Need to cancel? Click here</a>
+        </div>
+    </div>
+
+    <script>
+        const eventId = window.location.pathname.split('/')[2];
+        let sectionsData = [];
+        let selectedSection = null;
+        let selectedGroupSize = 1;
+        let reservationData = null;
+
+        // DOM Elements
+        const mainContent = document.getElementById('mainContent');
+        const sectionsContainer = document.getElementById('sectionsContainer');
+        const sectionsList = document.getElementById('sectionsList');
+        const reservationForm = document.getElementById('reservationForm');
+        const successContainer = document.getElementById('successContainer');
+        const errorArea = document.getElementById('errorArea');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadEventInfo();
+            loadSections();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('cancelBtn').addEventListener('click', () => {
+                selectedSection = null;
+                reservationForm.classList.remove('active');
+                document.querySelectorAll('.section-card').forEach(c => c.classList.remove('selected'));
+            });
+
+            document.getElementById('bookingForm').addEventListener('submit', handleSubmit);
+        }
+
+        async function loadEventInfo() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/info`);
+                const data = await response.json();
+                document.getElementById('eventName').textContent = data.eventName;
+                document.getElementById('eventLocation').textContent = data.location;
+                document.title = `${data.eventName} - Make a Reservation`;
+                document.getElementById('cancelReservationLink').href = `/event/${eventId}/rsvp/cancel`;
+            } catch (error) {
+                console.error('Failed to load event info:', error);
+            }
+        }
+
+        async function loadSections() {
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/sections`);
+                if (!response.ok) throw new Error('Failed to load sections');
+                sectionsData = await response.json();
+                
+                mainContent.style.display = 'none';
+                sectionsContainer.style.display = 'block';
+                
+                renderSections();
+            } catch (error) {
+                console.error('Failed to load sections:', error);
+                mainContent.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <p>Failed to load available times. Please try again later.</p>
+                    </div>
+                `;
+            }
+        }
+
+        function renderSections() {
+            if (sectionsData.length === 0) {
+                sectionsList.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <p>No reservation times available yet. Please check back later.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            sectionsList.innerHTML = sectionsData.map(section => {
+                const guestCount = (section.reservations || []).reduce((sum, r) => sum + (r.groupSize || 1), 0);
+                const spotsLeft = section.capacity - guestCount;
+                const isFull = spotsLeft <= 0;
+
+                return `
+                    <div class="section-card ${isFull ? 'full' : ''}" 
+                         data-section-id="${section.id}" 
+                         onclick="${isFull ? '' : `selectSection('${section.id}')`}">
+                        <div class="section-header">
+                            <span class="section-name">${escapeHtml(section.name)}</span>
+                            <span class="section-badge ${isFull ? 'badge-full' : 'badge-available'}">
+                                ${isFull ? 'Full' : `${spotsLeft} spot${spotsLeft !== 1 ? 's' : ''} left`}
+                            </span>
+                        </div>
+                        <div class="section-details">
+                            <div class="detail-item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                </svg>
+                                ${formatTime(section.startTime)}
+                            </div>
+                            <div class="detail-item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="9" cy="7" r="4"></circle>
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                </svg>
+                                ${guestCount} / ${section.capacity}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectSection(sectionId) {
+            selectedSection = sectionsData.find(s => s.id === sectionId);
+            if (!selectedSection) return;
+
+            // Update UI
+            document.querySelectorAll('.section-card').forEach(c => c.classList.remove('selected'));
+            document.querySelector(`[data-section-id="${sectionId}"]`).classList.add('selected');
+
+            // Show form
+            reservationForm.classList.add('active');
+
+            // Generate group size buttons (max 10 or available spots)
+            const guestCount = (selectedSection.reservations || []).reduce((sum, r) => sum + (r.groupSize || 1), 0);
+            const spotsLeft = selectedSection.capacity - guestCount;
+            const maxSize = Math.min(10, spotsLeft);
+            const groupSizeSelector = document.getElementById('groupSizeSelector');
+            groupSizeSelector.innerHTML = '';
+            
+            for (let i = 1; i <= maxSize; i++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `group-size-btn ${i === 1 ? 'selected' : ''}`;
+                btn.textContent = i;
+                btn.onclick = () => selectGroupSize(i);
+                groupSizeSelector.appendChild(btn);
+            }
+
+            selectedGroupSize = 1;
+
+            // Scroll to form
+            reservationForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function selectGroupSize(size) {
+            selectedGroupSize = size;
+            document.querySelectorAll('.group-size-btn').forEach(btn => {
+                btn.classList.toggle('selected', parseInt(btn.textContent) === size);
+            });
+        }
+
+        async function handleSubmit(e) {
+            e.preventDefault();
+            errorArea.innerHTML = '';
+
+            if (!selectedSection) {
+                showError('Please select a time slot');
+                return;
+            }
+
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+
+            if (!name || !email) {
+                showError('Please fill in all required fields');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Reserving...';
+
+            try {
+                const response = await fetch(`/api/event/${eventId}/rsvp/sections/${selectedSection.id}/reservations`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, groupSize: selectedGroupSize })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to make reservation');
+                }
+
+                // Store reservation data for cancellation link
+                reservationData = {
+                    ...data,
+                    sectionName: selectedSection.name,
+                    sectionTime: selectedSection.startTime
+                };
+
+                // Show success
+                showSuccess();
+            } catch (error) {
+                console.error('Failed to make reservation:', error);
+                showError(error.message);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Reserve';
+            }
+        }
+
+        function showSuccess() {
+            sectionsContainer.style.display = 'none';
+            successContainer.classList.add('active');
+
+            document.getElementById('successDetails').innerHTML = `
+                <div class="detail-row">
+                    <span class="detail-label">Name</span>
+                    <span class="detail-value">${escapeHtml(reservationData.name)}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Time</span>
+                    <span class="detail-value">${escapeHtml(reservationData.sectionName)} (${formatTime(reservationData.sectionTime)})</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Group Size</span>
+                    <span class="detail-value">${reservationData.groupSize}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Email</span>
+                    <span class="detail-value">${escapeHtml(reservationData.email)}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Confirmation Code</span>
+                    <span class="detail-value">${reservationData.id.slice(0, 8).toUpperCase()}</span>
+                </div>
+            `;
+
+            // Update cancel link with reservation ID
+            document.getElementById('cancelReservationLink').href = `/event/${eventId}/rsvp/cancel?code=${reservationData.id.slice(0, 8).toUpperCase()}`;
+        }
+
+        function showError(message) {
+            errorArea.innerHTML = `<div class="error-message">${escapeHtml(message)}</div>`;
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            const [hours, minutes] = timeStr.split(':');
+            const h = parseInt(hours);
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const h12 = h % 12 || 12;
+            return `${h12}:${minutes} ${ampm}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

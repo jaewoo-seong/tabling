@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Event Dashboard - Seating Management</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- HEADER -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <h1 class="event-name" id="eventName">Loading...</h1>
+                <p class="event-location" id="eventLocation">Loading...</p>
+            </div>
+            <div class="header-right">
+                <a href="#" id="waitlistLink" target="_blank" rel="noopener" class="header-button" aria-label="Public Waitlist">
+                    Public Waitlist
+                </a>
+                <a href="#" id="signupLink" target="_blank" rel="noopener" class="header-button" aria-label="Signup">
+                    Signup
+                </a>
+                <button class="icon-button" id="logoutBtn" aria-label="Logout">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- SUMMARY METRICS -->
+        <section class="metrics-section">
+            <div class="max-group-size-selector">
+                <span class="max-group-label">Max Group Size:</span>
+                <div class="max-group-buttons" id="maxGroupButtons">
+                    <button type="button" class="max-group-btn" data-size="1">1</button>
+                    <button type="button" class="max-group-btn" data-size="2">2</button>
+                    <button type="button" class="max-group-btn" data-size="3">3</button>
+                    <button type="button" class="max-group-btn" data-size="4">4</button>
+                    <button type="button" class="max-group-btn" data-size="5">5</button>
+                    <button type="button" class="max-group-btn" data-size="6">6</button>
+                    <button type="button" class="max-group-btn" data-size="7">7</button>
+                    <button type="button" class="max-group-btn" data-size="8">8</button>
+                    <button type="button" class="max-group-btn" data-size="9">9</button>
+                    <button type="button" class="max-group-btn active" data-size="10">10</button>
+                </div>
+                <button type="button" class="save-group-btn" id="saveMaxGroupSize">Save</button>
+            </div>
+            <div class="metrics-grid">
+                <!-- Waiting Card -->
+                <div class="metric-card waiting">
+                    <div class="metric-content">
+                        <span class="metric-label">WAITING</span>
+                        <span class="metric-value" id="waitingCount">0</span>
+                    </div>
+                    <div class="metric-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Seated Card -->
+                <div class="metric-card seated">
+                    <div class="metric-content">
+                        <span class="metric-label">SEATED</span>
+                        <span class="metric-value" id="seatedCount">0</span>
+                    </div>
+                    <div class="metric-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 5c0-1 .895-2 2-2h8c1.105 0 2 1 2 2v3H6V5z"></path>
+                            <rect x="4" y="8" width="16" height="8" rx="1"></rect>
+                            <path d="M4 16v2c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-2"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Tables Seated Card -->
+                <div class="metric-card tables">
+                    <div class="metric-content">
+                        <span class="metric-label">TABLES SEATED</span>
+                        <span class="metric-value" id="tablesCount">0</span>
+                    </div>
+                    <div class="metric-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                            <path d="M16 3v4"></path>
+                            <path d="M8 3v4"></path>
+                            <path d="M2 11h20"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN CONTENT: TWO PANELS -->
+        <section class="main-content">
+            <!-- LEFT PANEL: WAITING LIST -->
+            <div class="panel waiting-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="1"></circle>
+                            <path d="M12 6v6m0 0v6M6 12H3m3 0h3m9 0h3"></path>
+                        </svg>
+                        <h2>Waiting List</h2>
+                    </div>
+                    <button class="refresh-button" id="refreshWaitlist" aria-label="Refresh">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <poly line points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36M20.49 15a9 9 0 0 1-14.85 3.36"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="panel-content">
+                    <div class="waitlist-table-wrapper">
+                        <table class="waitlist-table" id="waitlistTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Name</th>
+                                    <th>Size</th>
+                                    <th>Wait</th>
+                                    <th>Contact</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="waitlistTableBody">
+                                <tr class="empty-row">
+                                    <td colspan="6" style="text-align: center; padding: 32px; color: #64748b;">No one waiting</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: SEATED LIST -->
+            <div class="panel seated-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 5c0-1 .895-2 2-2h8c1.105 0 2 1 2 2v3H6V5z"></path>
+                            <rect x="4" y="8" width="16" height="8" rx="1"></rect>
+                            <path d="M4 16v2c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-2"></path>
+                        </svg>
+                        <h2>Seated</h2>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div class="seated-list" id="seatedList">
+                        <div class="empty-state">
+                            <p class="empty-text">No one seated yet</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="/dashboard.js"></script>
+</body>
+</html>
