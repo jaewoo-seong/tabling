@@ -329,10 +329,10 @@
             color: var(--text-primary);
         }
 
-        .icon-btn.email:hover {
-            background: #dbeafe;
-            color: #2563eb;
-            border-color: #93c5fd;
+        .icon-btn.notify:hover {
+            background: #dcfce7;
+            color: #16a34a;
+            border-color: #86efac;
         }
 
         .icon-btn.delete:hover {
@@ -585,36 +585,11 @@
         </div>
     </div>
 
-    <!-- Individual Email Modal -->
-    <div class="modal-overlay" id="individualEmailModal">
-        <div class="modal">
-            <div class="modal-header">
-                <h2>Send Email</h2>
-            </div>
-            <div class="modal-body">
-                <p style="margin-bottom: 16px; color: var(--text-secondary);">Sending to: <strong id="emailRecipientName"></strong></p>
-                <form id="individualEmailForm">
-                    <div class="form-group">
-                        <label for="individualSubject">Subject</label>
-                        <input type="text" id="individualSubject" placeholder="Email subject" required />
-                    </div>
-                    <div class="form-group">
-                        <label for="individualMessage">Message</label>
-                        <textarea id="individualMessage" rows="6" placeholder="Your message..." required></textarea>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="cancelIndividualEmail">Cancel</button>
-                <button type="submit" class="btn btn-primary" id="submitIndividualEmail">Send</button>
-            </div>
-        </div>
-    </div>
+
 
     <script>
         const eventId = window.location.pathname.split('/')[2];
         let sectionsData = [];
-        let currentEmailTeam = null;
 
         // DOM Elements
         const eventNameEl = document.getElementById('eventName');
@@ -627,7 +602,7 @@
         // Modals
         const addSectionModal = document.getElementById('addSectionModal');
         const broadcastModal = document.getElementById('broadcastModal');
-        const individualEmailModal = document.getElementById('individualEmailModal');
+
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
@@ -653,15 +628,11 @@
             document.getElementById('cancelBroadcast').addEventListener('click', () => hideModal(broadcastModal));
             document.getElementById('submitBroadcast').addEventListener('click', handleBroadcast);
 
-            // Individual Email
-            document.getElementById('cancelIndividualEmail').addEventListener('click', () => hideModal(individualEmailModal));
-            document.getElementById('submitIndividualEmail').addEventListener('click', handleIndividualEmail);
-
             // Logout
             document.getElementById('logoutBtn').addEventListener('click', handleLogout);
 
             // Close modals on overlay click
-            [addSectionModal, broadcastModal, individualEmailModal].forEach(modal => {
+            [addSectionModal, broadcastModal].forEach(modal => {
                 modal.addEventListener('click', (e) => {
                     if (e.target === modal) hideModal(modal);
                 });
@@ -799,10 +770,10 @@
                             </div>
                             <div class="team-actions">
                                 ${team.email ? `
-                                    <button class="icon-btn email" onclick="showIndividualEmail('${team.id}', '${escapeHtml(team.name)}', '${escapeHtml(team.email)}')" title="Send Email">
+                                    <button class="icon-btn notify" onclick="notifyGuest('${team.id}', '${escapeHtml(team.name)}', '${escapeHtml(team.email)}')" title="Notify - Table Ready">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                                            <polyline points="22,6 12,13 2,6"></polyline>
+                                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                                         </svg>
                                     </button>
                                 ` : ''}
@@ -920,44 +891,23 @@
             }
         }
 
-        function showIndividualEmail(teamId, teamName, teamEmail) {
-            currentEmailTeam = { id: teamId, name: teamName, email: teamEmail };
-            document.getElementById('emailRecipientName').textContent = `${teamName} (${teamEmail})`;
-            showModal(individualEmailModal);
-        }
-
-        async function handleIndividualEmail(e) {
-            e.preventDefault();
-            if (!currentEmailTeam) return;
-
-            const subject = document.getElementById('individualSubject').value.trim();
-            const message = document.getElementById('individualMessage').value.trim();
-
-            if (!subject || !message) {
-                alert('Please fill in all fields');
-                return;
-            }
+        async function notifyGuest(teamId, teamName, teamEmail) {
+            if (!confirm(`Notify ${teamName} that their table is ready?`)) return;
 
             try {
-                const response = await fetch(`/api/event/${eventId}/rsvp/email/individual`, {
+                const response = await fetch(`/api/event/${eventId}/rsvp/email/notify`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        teamId: currentEmailTeam.id,
-                        email: currentEmailTeam.email,
-                        subject,
-                        message
-                    })
+                    body: JSON.stringify({ teamId, email: teamEmail })
                 });
 
-                if (!response.ok) throw new Error('Failed to send email');
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to send notification');
 
-                hideModal(individualEmailModal);
-                document.getElementById('individualEmailForm').reset();
-                alert('Email sent successfully');
+                alert(`Notification sent to ${teamName}!`);
             } catch (error) {
-                console.error('Failed to send email:', error);
-                alert('Failed to send email');
+                console.error('Failed to send notification:', error);
+                alert(error.message || 'Failed to send notification');
             }
         }
 

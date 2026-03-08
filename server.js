@@ -876,20 +876,23 @@ app.post('/api/event/:eventId/rsvp/email/broadcast', requireEventAuth, async (re
   res.json({ success: true, sentCount, totalRecipients: recipients.length });
 });
 
-// Send individual email (protected)
-app.post('/api/event/:eventId/rsvp/email/individual', requireEventAuth, async (req, res) => {
+// Notify guest that their table is ready (protected)
+app.post('/api/event/:eventId/rsvp/email/notify', requireEventAuth, async (req, res) => {
   const { eventId } = req.params;
-  const { teamId, email, subject, message } = req.body;
+  const { teamId, email } = req.body;
   
-  if (!email || !subject || !message) {
-    return res.status(400).json({ error: 'Email, subject, and message are required' });
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required' });
   }
   
   if (!emailService.isConfigured()) {
-    return res.status(400).json({ error: 'Email service not configured' });
+    return res.status(400).json({ error: 'Email service not configured. Set RESEND_API_KEY in environment variables.' });
   }
   
   const event = await eventQueries.getByEventId(eventId);
+  if (!event) {
+    return res.status(404).json({ error: 'Event not found' });
+  }
   
   // Find the reservation to get context
   const sections = await sectionQueries.getByEventId(eventId);
@@ -905,36 +908,25 @@ app.post('/api/event/:eventId/rsvp/email/individual', requireEventAuth, async (r
     }
   }
   
+  const guestName = reservation?.name || 'Guest';
+  const sectionName = section?.name || '';
+  const sectionTime = section ? formatTime(section.startTime) : '';
+  
+  const subject = `Your Table is Ready - ${event.eventName}`;
+  const body = `Hello ${guestName},\n\nGreat news! Your table at ${event.eventName} is ready!\n\nPlease come to the event location now:\n${event.location}\n\nSection: ${sectionName}\nTime: ${sectionTime}\nGroup Size: ${reservation?.groupSize || ''}\n\nWe'll be holding your table, so please arrive as soon as possible.\n\nSee you soon!\nThe ${event.eventName} Team`;
+  
   try {
-    const personalizedSubject = renderTemplate(subject, {
-      guest_name: reservation?.name || '',
-      event_name: event.eventName,
-      event_location: event.location,
-      section_name: section?.name || '',
-      section_time: section ? formatTime(section.startTime) : '',
-      group_size: reservation?.groupSize || ''
-    });
-    
-    const personalizedBody = renderTemplate(message, {
-      guest_name: reservation?.name || '',
-      event_name: event.eventName,
-      event_location: event.location,
-      section_name: section?.name || '',
-      section_time: section ? formatTime(section.startTime) : '',
-      group_size: reservation?.groupSize || ''
-    });
-    
     await emailService.sendMail({
       to: email,
-      subject: personalizedSubject,
-      text: personalizedBody,
-      html: emailService.convertToHtml(personalizedBody)
+      subject,
+      text: body,
+      html: emailService.convertToHtml(body)
     });
     
-    res.json({ success: true, message: 'Email sent successfully' });
+    res.json({ success: true, message: 'Notification sent successfully' });
   } catch (err) {
-    console.error('Failed to send individual email:', err);
-    res.status(500).json({ error: 'Failed to send email' });
+    console.error('Failed to send table-ready notification:', err);
+    res.status(500).json({ error: 'Failed to send notification' });
   }
 });
 
