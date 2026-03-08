@@ -1,9 +1,18 @@
 const { Pool } = require('pg');
 
+// Validate DATABASE_URL is set and not a placeholder
+if (!process.env.DATABASE_URL || process.env.DATABASE_URL.includes('user:password@host')) {
+  console.error('ERROR: DATABASE_URL is not configured.');
+  console.error('On Railway: Add a PostgreSQL service and link it to your app.');
+  console.error('Locally: Set DATABASE_URL in your .env file to a valid PostgreSQL connection string.');
+  process.exit(1);
+}
+
 // Use DATABASE_URL (Railway provides this automatically)
+const isLocal = process.env.DATABASE_URL.includes('localhost') || process.env.DATABASE_URL.includes('127.0.0.1');
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false }
+  ssl: isLocal ? false : { rejectUnauthorized: false }
 });
 
 // ==========================================
