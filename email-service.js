@@ -1,69 +1,60 @@
-const nodemailer = require('nodemailer');
+const { Resend } = require('resend');
 
 /**
  * Email Service
- * Handles sending emails via Gmail SMTP
+ * Handles sending emails via Resend API
+ * https://resend.com/docs
  */
 
 class EmailService {
     constructor() {
-        this.transporter = null;
+        this.resend = null;
+        this.senderEmail = null;
         this.init();
     }
 
     init() {
-        // Only initialize if email credentials are configured
-        // Prefer environment variables but allow configuration at runtime
-        const envUser = process.env.SMTP_USER;
-        const envPass = process.env.SMTP_PASSWORD;
-        const envHost = process.env.SMTP_HOST;
-        const envPort = process.env.SMTP_PORT;
+        const apiKey = process.env.RESEND_API_KEY;
+        const from = process.env.RESEND_FROM_EMAIL;
 
-        if (envUser && envPass) {
-            try {
-                this.configure({ host: envHost, port: envPort, user: envUser, pass: envPass }, process.env.SMTP_USER);
-                console.log('Email service initialized from environment variables');
-            } catch (err) {
-                console.error('Failed to initialize email service from env:', err);
-            }
+        if (apiKey) {
+            this.resend = new Resend(apiKey);
+            // Default to Resend's test address if no verified domain configured
+            this.senderEmail = from || 'onboarding@resend.dev';
+            console.log(`Email service initialized with Resend (from: ${this.senderEmail})`);
         } else {
-            console.warn('Email service: SMTP credentials not configured in environment. Configure via settings to enable email sending.');
+            console.warn('Email service: RESEND_API_KEY not set. Email sending is disabled.');
         }
-    }
-
-    /**
-     * Configure SMTP transporter from given config object
-     * config: { host, port, user, pass, secure }
-     */
-    configure(config = {}, senderEmail) {
-        if (!config || !config.user || !config.pass) {
-            this.transporter = null;
-            this.senderEmail = senderEmail || process.env.SMTP_USER || null;
-            console.warn('Email service: incomplete SMTP configuration; transporter disabled');
-            return false;
-        }
-
-        const host = config.host || 'smtp.gmail.com';
-        const port = parseInt(config.port, 10) || 587;
-        const secure = !!config.secure; // true for 465, false for 587
-
-        this.transporter = nodemailer.createTransport({
-            host,
-            port,
-            secure,
-            auth: {
-                user: config.user,
-                pass: config.pass
-            }
-        });
-
-        this.senderEmail = senderEmail || config.user || process.env.SMTP_USER;
-        console.log('Email service configured with host', host, 'user', config.user);
-        return true;
     }
 
     isConfigured() {
-        return this.transporter !== null;
+        return this.resend !== null;
+    }
+
+    /**
+     * Send an email via Resend.
+     * Compatible interface used by server.js — replaces the old transporter.sendMail().
+     * Accepts: { from, to, subject, text, html }
+     */
+    async sendMail({ from, to, subject, text, html }) {
+        if (!this.resend) {
+            throw new Error('Email service not configured');
+        }
+
+        const { data, error } = await this.resend.emails.send({
+            from: from || this.senderEmail,
+            to: Array.isArray(to) ? to : [to],
+            subject,
+            text,
+            html
+        });
+
+        if (error) {
+            throw new Error(error.message || 'Resend API error');
+        }
+
+        console.log(`Email sent to ${to} — id: ${data?.id}`);
+        return data;
     }
 
     /**
@@ -101,15 +92,14 @@ class EmailService {
                 waitlist_link: waitlistLink
             });
 
-            const result = await this.transporter.sendMail({
-                from: this.senderEmail || process.env.SMTP_USER,
+            await this.sendMail({
                 to: attendee.email,
                 subject: `Welcome to ${eventName || 'Event'} - Sign Up Confirmed`,
                 text: body,
                 html: this.convertToHtml(body)
             });
 
-            console.log(`Sign-up confirmation email sent to ${attendee.email}`, result.messageId);
+            console.log(`Sign-up confirmation email sent to ${attendee.email}`);
             return true;
         } catch (error) {
             console.error(`Failed to send sign-up confirmation email to ${attendee.email}:`, error);
@@ -140,15 +130,14 @@ class EmailService {
                 waitlist_link: waitlistLink
             });
 
-            const result = await this.transporter.sendMail({
-                from: this.senderEmail || process.env.SMTP_USER,
+            await this.sendMail({
                 to: attendee.email,
                 subject: `${eventName || 'Event'} - Your Table is Ready!`,
                 text: body,
                 html: this.convertToHtml(body)
             });
 
-            console.log(`Notification email sent to ${attendee.email}`, result.messageId);
+            console.log(`Notification email sent to ${attendee.email}`);
             return true;
         } catch (error) {
             console.error(`Failed to send notification email to ${attendee.email}:`, error);

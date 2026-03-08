@@ -630,11 +630,17 @@
             submitBtn.textContent = 'Reserving...';
 
             try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 15000);
+
                 const response = await fetch(`/api/event/${eventId}/rsvp/sections/${selectedSection.id}/reservations`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, email, groupSize: selectedGroupSize })
+                    body: JSON.stringify({ name, email, groupSize: selectedGroupSize }),
+                    signal: controller.signal
                 });
+
+                clearTimeout(timeoutId);
 
                 const data = await response.json();
 
@@ -653,7 +659,10 @@
                 showSuccess();
             } catch (error) {
                 console.error('Failed to make reservation:', error);
-                showError(error.message);
+                const message = error.name === 'AbortError' 
+                    ? 'Request timed out. Please try again.' 
+                    : (error.message || 'Something went wrong. Please try again.');
+                showError(message);
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Reserve';
             }

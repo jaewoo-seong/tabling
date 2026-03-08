@@ -19,8 +19,8 @@
     "dotenv": "^17.2.4",
     "express": "^4.18.2",
     "express-session": "^1.17.3",
-    "nodemailer": "^6.9.7",
     "pg": "^8.20.0",
+    "resend": "^6.9.3",
     "uuid": "^9.0.1"
   }
 }

@@ -571,147 +571,165 @@ app.delete('/api/event/:eventId/rsvp/sections/:sectionId', requireEventAuth, asy
 
 // Create a reservation (public)
 app.post('/api/event/:eventId/rsvp/sections/:sectionId/reservations', async (req, res) => {
-  const { eventId, sectionId } = req.params;
-  const { name, email, groupSize } = req.body;
-  
-  const event = await eventQueries.getByEventId(eventId);
-  if (!event) {
-    return res.status(404).json({ error: 'Event not found' });
-  }
-  
-  if (!name || !email) {
-    return res.status(400).json({ error: 'Name and email are required' });
-  }
-  
-  const section = await sectionQueries.getById(sectionId);
-  
-  if (!section) {
-    return res.status(404).json({ error: 'Section not found' });
-  }
-  
-  const currentGuests = await reservationQueries.getGuestCountForSection(sectionId);
-  const requestedSize = parseInt(groupSize) || 1;
-  if (currentGuests + requestedSize > section.capacity) {
-    return res.status(400).json({ error: `Not enough spots. Only ${section.capacity - currentGuests} spot(s) available.` });
-  }
-  
-  const reservation = {
-    id: uuidv4(),
-    name,
-    email,
-    groupSize: parseInt(groupSize) || 1,
-    sectionId,
-    createdAt: new Date().toISOString()
-  };
-  
-  await reservationQueries.create(eventId, sectionId, reservation);
-  
-  // Send confirmation email
-  const templates = await templateQueries.getByEventId(eventId);
-  const bookingTemplate = templates.booking || getDefaultRsvpTemplate('booking');
-  
-  if (email && emailService.isConfigured()) {
-    try {
-      const confirmationCode = reservation.id.slice(0, 8).toUpperCase();
-      const cancelLink = `${BASE_URL}/event/${eventId}/rsvp/cancel?code=${confirmationCode}`;
-      
-      const subject = renderTemplate(bookingTemplate.subject, {
-        guest_name: name,
-        group_size: reservation.groupSize,
-        section_name: section.name,
-        section_time: formatTime(section.startTime),
-        event_name: event.eventName,
-        event_location: event.location,
-        confirmation_code: confirmationCode,
-        cancel_link: cancelLink
-      });
-      
-      const body = renderTemplate(bookingTemplate.body, {
-        guest_name: name,
-        group_size: reservation.groupSize,
-        section_name: section.name,
-        section_time: formatTime(section.startTime),
-        event_name: event.eventName,
-        event_location: event.location,
-        confirmation_code: confirmationCode,
-        cancel_link: cancelLink
-      });
-      
-      await emailService.transporter.sendMail({
-        from: emailService.senderEmail,
-        to: email,
-        subject: subject,
-        text: body,
-        html: emailService.convertToHtml(body)
-      });
-    } catch (err) {
-      console.error('Failed to send RSVP confirmation email:', err);
+  try {
+    const { eventId, sectionId } = req.params;
+    const { name, email, groupSize } = req.body;
+    
+    const event = await eventQueries.getByEventId(eventId);
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+    
+    if (!name || !email) {
+      return res.status(400).json({ error: 'Name and email are required' });
+    }
+    
+    const section = await sectionQueries.getById(sectionId);
+    
+    if (!section) {
+      return res.status(404).json({ error: 'Section not found' });
+    }
+    
+    const currentGuests = await reservationQueries.getGuestCountForSection(sectionId);
+    const requestedSize = parseInt(groupSize) || 1;
+    if (currentGuests + requestedSize > section.capacity) {
+      return res.status(400).json({ error: `Not enough spots. Only ${section.capacity - currentGuests} spot(s) available.` });
+    }
+    
+    const reservation = {
+      id: uuidv4(),
+      name,
+      email,
+      groupSize: parseInt(groupSize) || 1,
+      sectionId,
+      createdAt: new Date().toISOString()
+    };
+    
+    await reservationQueries.create(eventId, sectionId, reservation);
+    
+    // Send response immediately so the client isn't blocked by email sending
+    res.json(reservation);
+    
+    // Send confirmation email in the background (fire-and-forget)
+    const templates = await templateQueries.getByEventId(eventId);
+    const bookingTemplate = templates.booking || getDefaultRsvpTemplate('booking');
+    
+    if (email && emailService.isConfigured()) {
+      try {
+        const confirmationCode = reservation.id.slice(0, 8).toUpperCase();
+        const cancelLink = `${BASE_URL}/event/${eventId}/rsvp/cancel?code=${confirmationCode}`;
+        
+        const subject = renderTemplate(bookingTemplate.subject, {
+          guest_name: name,
+          group_size: reservation.groupSize,
+          section_name: section.name,
+          section_time: formatTime(section.startTime),
+          event_name: event.eventName,
+          event_location: event.location,
+          confirmation_code: confirmationCode,
+          cancel_link: cancelLink
+        });
+        
+        const body = renderTemplate(bookingTemplate.body, {
+          guest_name: name,
+          group_size: reservation.groupSize,
+          section_name: section.name,
+          section_time: formatTime(section.startTime),
+          event_name: event.eventName,
+          event_location: event.location,
+          confirmation_code: confirmationCode,
+          cancel_link: cancelLink
+        });
+        
+        emailService.sendMail({
+          to: email,
+          subject: subject,
+          text: body,
+          html: emailService.convertToHtml(body)
+        }).catch(err => {
+          console.error('Failed to send RSVP confirmation email:', err);
+        });
+      } catch (err) {
+        console.error('Failed to prepare RSVP confirmation email:', err);
+      }
+    }
+  } catch (err) {
+    console.error('Error creating reservation:', err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Failed to create reservation. Please try again.' });
     }
   }
-  
-  res.json(reservation);
 });
 
 // Delete a reservation (public or protected depending on context)
 app.delete('/api/event/:eventId/rsvp/sections/:sectionId/reservations/:reservationId', async (req, res) => {
-  const { eventId, sectionId, reservationId } = req.params;
-  const { sendEmail } = req.body || {};
-  
-  const event = await eventQueries.getByEventId(eventId);
-  if (!event) {
-    return res.status(404).json({ error: 'Event not found' });
-  }
-  
-  const section = await sectionQueries.getById(sectionId);
-  if (!section) {
-    return res.status(404).json({ error: 'Section not found' });
-  }
-  
-  const deleted = await reservationQueries.delete(reservationId);
-  
-  if (!deleted) {
-    return res.status(404).json({ error: 'Reservation not found' });
-  }
-  
-  // Send cancellation email if requested
-  if (sendEmail && deleted.email && emailService.isConfigured()) {
-    const templates = await templateQueries.getByEventId(eventId);
-    const cancelTemplate = templates.cancellation || getDefaultRsvpTemplate('cancellation');
+  try {
+    const { eventId, sectionId, reservationId } = req.params;
+    const { sendEmail } = req.body || {};
     
-    try {
-      const reservationLink = `${BASE_URL}/event/${eventId}/rsvp`;
+    const event = await eventQueries.getByEventId(eventId);
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+    
+    const section = await sectionQueries.getById(sectionId);
+    if (!section) {
+      return res.status(404).json({ error: 'Section not found' });
+    }
+    
+    const deleted = await reservationQueries.delete(reservationId);
+    
+    if (!deleted) {
+      return res.status(404).json({ error: 'Reservation not found' });
+    }
+    
+    // Send response immediately
+    res.json(deleted);
+    
+    // Send cancellation email in the background if requested
+    if (sendEmail && deleted.email && emailService.isConfigured()) {
+      const templates = await templateQueries.getByEventId(eventId);
+      const cancelTemplate = templates.cancellation || getDefaultRsvpTemplate('cancellation');
       
-      const subject = renderTemplate(cancelTemplate.subject, {
-        guest_name: deleted.name,
-        section_name: section.name,
-        section_time: formatTime(section.startTime),
-        event_name: event.eventName,
-        event_location: event.location,
-        reservation_link: reservationLink
-      });
-      
-      const body = renderTemplate(cancelTemplate.body, {
-        guest_name: deleted.name,
-        section_name: section.name,
-        section_time: formatTime(section.startTime),
-        event_name: event.eventName,
-        event_location: event.location,
-        reservation_link: reservationLink
-      });
-      
-      await emailService.transporter.sendMail({
-        from: emailService.senderEmail,
-        to: deleted.email,
-        subject: subject,
-        text: body,
-        html: emailService.convertToHtml(body)
-      });
-    } catch (err) {
-      console.error('Failed to send cancellation email:', err);
+      try {
+        const reservationLink = `${BASE_URL}/event/${eventId}/rsvp`;
+        
+        const subject = renderTemplate(cancelTemplate.subject, {
+          guest_name: deleted.name,
+          section_name: section.name,
+          section_time: formatTime(section.startTime),
+          event_name: event.eventName,
+          event_location: event.location,
+          reservation_link: reservationLink
+        });
+        
+        const body = renderTemplate(cancelTemplate.body, {
+          guest_name: deleted.name,
+          section_name: section.name,
+          section_time: formatTime(section.startTime),
+          event_name: event.eventName,
+          event_location: event.location,
+          reservation_link: reservationLink
+        });
+        
+        emailService.sendMail({
+          to: deleted.email,
+          subject: subject,
+          text: body,
+          html: emailService.convertToHtml(body)
+        }).catch(err => {
+          console.error('Failed to send cancellation email:', err);
+        });
+      } catch (err) {
+        console.error('Failed to prepare cancellation email:', err);
+      }
+    }
+  } catch (err) {
+    console.error('Error deleting reservation:', err);
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Failed to delete reservation. Please try again.' });
     }
   }
-  
-  res.json(deleted);
 });
 
 // Lookup reservation by code and email (public)
@@ -842,8 +860,7 @@ app.post('/api/event/:eventId/rsvp/email/broadcast', requireEventAuth, async (re
         group_size: recipient.groupSize
       });
       
-      await emailService.transporter.sendMail({
-        from: emailService.senderEmail,
+      await emailService.sendMail({
         to: recipient.email,
         subject: personalizedSubject,
         text: personalizedBody,
@@ -907,8 +924,7 @@ app.post('/api/event/:eventId/rsvp/email/individual', requireEventAuth, async (r
       group_size: reservation?.groupSize || ''
     });
     
-    await emailService.transporter.sendMail({
-      from: emailService.senderEmail,
+    await emailService.sendMail({
       to: email,
       subject: personalizedSubject,
       text: personalizedBody,
@@ -983,8 +999,7 @@ app.post('/api/event/:eventId/rsvp/email/reminder', requireEventAuth, async (req
         minutes_until: minutesBefore
       });
       
-      await emailService.transporter.sendMail({
-        from: emailService.senderEmail,
+      await emailService.sendMail({
         to: recipient.email,
         subject: personalizedSubject,
         text: personalizedBody,
